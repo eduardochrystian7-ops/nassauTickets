@@ -15,7 +15,7 @@ const initial = []
 const time = (value) => value ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—'
 
 export default function App() {
-  const [tab, setTab] = useState('login'); const [tickets, setTickets] = useState(initial); const [current, setCurrent] = useState(null); const [calls, setCalls] = useState(initialCalls); const [notice, setNotice] = useState('Sincronizando dados do atendimento...'); const [apiOnline, setApiOnline] = useState(false); const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState('login'); const [tickets, setTickets] = useState(initial); const [current, setCurrent] = useState(null); const [calls, setCalls] = useState(initialCalls); const [notice, setNotice] = useState('Sincronizando dados do atendimento...'); const [apiOnline, setApiOnline] = useState(false); const [busy, setBusy] = useState(false); const [patient, setPatient] = useState(() => { try { return JSON.parse(localStorage.getItem('nassau-patient') || 'null') } catch { return null } })
   const toViewTicket = (ticket) => ({ ...ticket, databaseId: ticket.id, id: ticket.code, issuedAt: time(ticket.issued_at), firstCallAt: time(ticket.first_called_at), secondCallAt: time(ticket.second_called_at), startedAt: time(ticket.started_at), finishedAt: time(ticket.finished_at) })
   const refresh = useCallback(async (updateNotice = true) => { try { const [apiTickets, apiCalls] = await Promise.all([api.listTickets(), api.listRecentCalls()]); const viewTickets = apiTickets.map(toViewTicket); setTickets(viewTickets); setCalls(apiCalls.map(toViewTicket)); setCurrent(viewTickets.find((ticket) => ['CHAMADA', 'CHAMADA_NOVAMENTE', 'EM_ATENDIMENTO'].includes(ticket.status)) || null); setApiOnline(true); if (updateNotice) setNotice(`${viewTickets.filter((ticket) => ticket.status === 'AGUARDANDO').length} senha(s) aguardando atendimento.`) } catch (error) { setApiOnline(false); setNotice(error.message || 'Não foi possível conectar à API.') } }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -26,7 +26,8 @@ export default function App() {
   const start = () => current && run(() => api.startAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} iniciado.`)
   const recall = () => current && run(() => api.recallTicket(current.databaseId), (ticket) => `Última chamada: ${ticket.id}.`)
   const finish = () => current && run(() => api.finishAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} finalizado.`)
-  if (tab === 'login') return <IonApp><LoginScreen onStaffAccess={() => setTab('totem')} /></IonApp>
+  const authenticated = (user) => { setPatient(user); localStorage.setItem('nassau-patient', JSON.stringify(user)); setNotice(`Olá, ${user.full_name}. Seu perfil está conectado.`); setTab('totem') }
+  if (tab === 'login') return <IonApp><LoginScreen onStaffAccess={() => setTab('totem')} onAuthenticated={authenticated} patient={patient} /></IonApp>
   if (tab === 'painel') return <IonApp>
     <KioskHeader onProfile={() => setTab('login')} apiOnline={apiOnline} />
     <IonContent className="panel-content"><Panel calls={calls} current={current} /></IonContent>
@@ -208,7 +209,7 @@ function Panel({ calls, current }) {
 function Attendance({ queues, current, call, start, recall, finish, notice, disabled }) { return <section className="screen"><small className="eyebrow">ÁREA DO ATENDENTE</small><h1>{current?.desk || 'Guichê 02'}</h1><p>Prioridade: SP → SE → SG</p><div className="queue-grid">{Object.entries(TYPES).map(([type, info]) => <IonCard key={type}><IonCardContent><IonBadge color={info.color}>{type}</IonBadge><strong>{queues[type].length}</strong><small>na fila</small></IonCardContent></IonCard>)}</div><IonCard><IonCardContent><small className="eyebrow">{current ? 'SENHA EM OPERAÇÃO' : 'PRÓXIMO ATENDIMENTO'}</small><h2>{current?.id || 'Pronto para chamar'}</h2><IonNote>{current?.status.replaceAll('_',' ') || 'A senha só é exibida após a chamada.'}</IonNote></IonCardContent></IonCard><IonButton expand="block" onClick={call} disabled={disabled || !!current}>Chamar próxima</IonButton><IonButton expand="block" fill="outline" onClick={start} disabled={disabled || !current || current.status === 'EM_ATENDIMENTO'}>Iniciar atendimento</IonButton><IonButton expand="block" fill="outline" onClick={recall} disabled={disabled || !current}>Chamar novamente</IonButton><IonButton expand="block" fill="outline" color="danger" onClick={finish} disabled={disabled || !current || current.status !== 'EM_ATENDIMENTO'}>Finalizar atendimento</IonButton><p className="notice">{notice}</p></section> }
 function Reports({ tickets }) { const done = tickets.filter((t) => t.status === 'ATENDIDA').length; return <section className="screen"><small className="eyebrow">RELATÓRIO DIÁRIO</small><h1>Visão geral</h1><div className="metrics"><Metric label="Emitidas" value={tickets.length}/><Metric label="Atendidas" value={done}/><Metric label="Aguardando" value={tickets.filter((t) => t.status === 'AGUARDANDO').length}/><Metric label="Atendimento" value={`${tickets.length ? Math.round(done/tickets.length*100) : 0}%`}/></div><h2>Emissões por prioridade</h2><IonList inset>{Object.entries(TYPES).map(([type, info]) => <IonItem key={type}><IonBadge color={info.color}>{type}</IonBadge><IonLabel>{info.label}</IonLabel><b>{tickets.filter((t) => t.type === type).length}</b></IonItem>)}</IonList><h2>Auditoria recente</h2><IonList inset>{tickets.slice().reverse().map((ticket) => <IonItem key={ticket.id}><IonLabel><b>{ticket.id}</b><small>{ticket.status.replaceAll('_',' ')}</small></IonLabel><IonNote slot="end">{ticket.finishedAt || ticket.startedAt || ticket.issuedAt}</IonNote></IonItem>)}</IonList></section> }
 function Metric({ label, value }) { return <IonCard><IonCardContent><strong>{value}</strong><small>{label}</small></IonCardContent></IonCard> }
-function LoginScreen({ onStaffAccess }) {
+function LegacyLoginScreen({ onStaffAccess }) {
   const [method, setMethod] = useState('cpf')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -316,4 +317,46 @@ function LoginScreen({ onStaffAccess }) {
       <IonAlert isOpen={!!alert} message={alert} buttons={['OK']} onDidDismiss={() => setAlert('')} />
     </main>
   </IonContent>
+}
+
+function LoginScreen({ onStaffAccess, onAuthenticated, patient }) {
+  const [mode, setMode] = useState('login')
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [alert, setAlert] = useState('')
+
+  const submit = async (event) => {
+    event.preventDefault()
+    if (!email.trim() || !password) return setAlert('Informe seu e-mail e sua senha para continuar.')
+    if (mode === 'register' && fullName.trim().length < 3) return setAlert('Informe seu nome completo.')
+    setSubmitting(true)
+    try {
+      const user = mode === 'register'
+        ? await api.registerUser({ full_name: fullName.trim(), email: email.trim(), password })
+        : await api.loginUser({ email: email.trim(), password })
+      onAuthenticated(user)
+    } catch (error) {
+      setAlert(error.message || 'Não foi possível concluir o acesso.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const toggleMode = () => { setMode((value) => value === 'login' ? 'register' : 'login'); setAlert('') }
+  return <IonContent fullscreen className="login-content"><main className="patient-login">
+    <header className="login-brand"><span className="portal-badge">Portal do<br />Paciente</span><div className="brand-card"><IonIcon icon={leafOutline} aria-hidden="true" /><span><b>VITALABS</b><small>CLINICAL LABORATORY</small></span></div></header>
+    <section className="login-intro"><h1>{mode === 'register' ? 'Crie seu perfil' : patient ? `Olá, ${patient.full_name}!` : 'Bem-vindo de volta!'}</h1><p>{mode === 'register' ? 'Cadastre seus dados para acompanhar seus atendimentos.' : 'Entre com seu e-mail para acessar o Portal do Paciente.'}</p></section>
+    <form className="login-card" aria-label={mode === 'register' ? 'Criar perfil' : 'Acessar conta'} onSubmit={submit}>
+      {mode === 'register' && <div className="login-field"><label htmlFor="patient-name">Nome completo</label><div className="login-input"><IonIcon icon={personOutline} aria-hidden="true" /><input id="patient-name" value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Digite seu nome completo" autoComplete="name" /></div></div>}
+      <div className="login-field"><label htmlFor="patient-email">E-mail</label><div className="login-input"><IonIcon icon={personOutline} aria-hidden="true" /><input id="patient-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="voce@email.com" autoComplete="email" /></div></div>
+      <div className="login-field"><div className="field-heading"><label htmlFor="patient-password">Senha</label>{mode === 'login' && <button type="button" className="text-action" onClick={() => setAlert('Para alterar a senha, procure a recepção.')}>Esqueceu a senha?</button>}</div><div className="login-input"><IonIcon icon={lockClosedOutline} aria-hidden="true" /><input id="patient-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Mínimo de 6 caracteres" minLength={6} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} /><button type="button" className="visibility-button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}><IonIcon icon={showPassword ? eyeOffOutline : eyeOutline} /></button></div></div>
+      <button type="submit" className="login-submit" disabled={submitting}>{submitting ? 'Aguarde...' : mode === 'register' ? 'Criar perfil e entrar' : 'Entrar na Minha Conta'} <IonIcon icon={arrowForwardOutline} aria-hidden="true" /></button>
+      <p className="register-prompt">{mode === 'register' ? 'Já possui perfil?' : 'Primeiro acesso?'} <button type="button" onClick={toggleMode}>{mode === 'register' ? 'Entrar' : 'Cadastre-se aqui'}</button></p>
+    </form>
+    <section className="queue-card"><div className="queue-icon"><IonIcon icon={notificationsOutline} aria-hidden="true" /></div><div className="queue-copy"><h2>Retirou senha na unidade?</h2><p>Você pode acompanhar a chamada no painel sem fazer login.</p></div></section>
+    <button type="button" className="staff-access" onClick={onStaffAccess}>Acesso da equipe</button><IonAlert isOpen={!!alert} message={alert} buttons={['OK']} onDidDismiss={() => setAlert('')} />
+  </main></IonContent>
 }

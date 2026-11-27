@@ -22,6 +22,19 @@ class TicketStatus(str, Enum):
     NAO_COMPARECEU = "NAO_COMPARECEU"
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(160), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=datetime.now,
+    )
+
+
 class Attendant(Base):
     __tablename__ = "attendants"
 

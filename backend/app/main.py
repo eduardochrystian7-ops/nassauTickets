@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.api.routes.attendance import router as attendance_router
+from app.api.routes.auth import router as auth_router
 from app.api.routes.calls import router as calls_router
 from app.api.routes.reports import router as reports_router
 
@@ -18,6 +19,7 @@ app = FastAPI(
 
 app.include_router(tickets_router)
 app.include_router(reports_router)
+app.include_router(auth_router)
 
 app.include_router(attendance_router)
 app.add_middleware(

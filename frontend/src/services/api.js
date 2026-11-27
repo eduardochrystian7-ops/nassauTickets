@@ -21,6 +21,20 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  registerUser(payload) {
+    return request("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+
+  loginUser(payload) {
+    return request("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+
   listTickets() {
     return request("/tickets")
   },
