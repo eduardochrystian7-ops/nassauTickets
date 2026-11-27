@@ -2,6 +2,35 @@
 
 Sistema de controle de atendimento para um Laboratório de Análises Clínicas.
 
+## Arquitetura
+
+- `frontend/`: Ionic React + Capacitor;
+- `backend/`: Python 3.14 + FastAPI + SQLAlchemy;
+- MySQL 8.0: persistência das senhas, atendimento e auditoria.
+
+## Executar localmente
+
+### API
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload --port 8000
+```
+
+- Saúde da API: `http://127.0.0.1:8000/health`
+- Documentação e testes: `http://127.0.0.1:8000/docs`
+
+### Aplicativo
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Crie `frontend/.env` a partir de `frontend/.env.example` antes de executar o aplicativo.
+
 ## Objetivo
 
 Permitir a emissão anônima de senhas, o atendimento por guichê e a visualização das chamadas e dos indicadores operacionais.

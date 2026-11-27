@@ -1,58 +1,61 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { IonAlert, IonApp, IonBadge, IonButton, IonCard, IonCardContent, IonContent, IonFooter, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonNote, IonSegment, IonSegmentButton, IonTitle, IonToolbar } from '@ionic/react'
 import { analyticsOutline, arrowForwardOutline, businessOutline, cardOutline, desktopOutline, documentTextOutline, eyeOffOutline, eyeOutline, fingerPrintOutline, flashOutline, handRightOutline, headsetOutline, informationCircleOutline, leafOutline, lockClosedOutline, medicalOutline, notificationsOutline, peopleOutline, personCircleOutline, personOutline, qrCodeOutline, searchOutline, ticketOutline, timeOutline, volumeHighOutline, volumeMuteOutline } from 'ionicons/icons'
+import { api } from './services/api'
 
-const TYPES = { SP: { label: 'Prioritária', note: 'Atendimento preferencial · Lei 10.048', color: 'tertiary' }, SE: { label: 'Retirada de Laudos', note: 'Entrega de resultados físicos e impressão de vias', color: 'primary' }, SG: { label: 'Geral', note: 'Consultas eletivas, triagens de rotina e cadastro', color: 'success' }, CO: { label: 'Coleta & Jejum', note: 'Sangue, curva glicêmica e exames preparatórios', color: 'success' } }
+const TYPES = { SP: { label: 'Prioritária', note: 'Atendimento preferencial · Lei 10.048', color: 'tertiary' }, SE: { label: 'Retirada de Laudos', note: 'Entrega de resultados físicos e impressão de vias', color: 'primary' }, SG: { label: 'Geral', note: 'Consultas eletivas, triagens de rotina e cadastro', color: 'success' } }
 const KIOSK_SERVICES = [
   { type: 'SP', title: 'Prioritário', badge: 'Lei 10.048', detail: '60+, gestantes, lactantes, autistas e PCD', wait: '04', tone: 'priority' },
   { type: 'SG', title: 'Atendimento Geral', detail: 'Consultas eletivas, triagens de rotina e cadastro', wait: '11', tone: 'general' },
-  { type: 'CO', title: 'Coleta & Jejum', badge: 'Jejum Ativo', detail: 'Sangue, curva glicêmica e exames preparatórios', wait: '06', tone: 'collection' },
   { type: 'SE', title: 'Retirada de Laudos', badge: 'Fluxo Rápido', detail: 'Entrega de resultados físicos e impressão de vias', wait: '02', tone: 'results' }
 ]
 const demoActiveCall = { id: '261126-SP042', type: 'SP', status: 'CHAMADA', issuedAt: '10:42', firstCallAt: '10:42', desk: 'Guichê 03', location: 'Térreo', patientName: 'MARIA S. O.', elapsedSeconds: 262 }
-const initialCalls = [demoActiveCall, { id: '261126-SG105', type: 'SG', status: 'EM_ATENDIMENTO', desk: 'Guichê 01', issuedAt: '10:39', firstCallAt: '10:39' }, { id: '261126-SE038', type: 'SE', status: 'ATENDIDA', desk: 'Guichê 04', issuedAt: '10:36', finishedAt: '10:36' }, { id: '261126-CO019', type: 'CO', status: 'COLETA_INICIADA', desk: 'Coleta 01', issuedAt: '10:31', firstCallAt: '10:31' }]
-const initial = [{ id: '261003-SP001', type: 'SP', status: 'AGUARDANDO', issuedAt: '09:05' }, { id: '261003-SE001', type: 'SE', status: 'AGUARDANDO', issuedAt: '09:12' }, { id: '261003-SG001', type: 'SG', status: 'AGUARDANDO', issuedAt: '09:20' }, { id: '261003-CO001', type: 'CO', status: 'AGUARDANDO', issuedAt: '09:26' }, ...initialCalls]
-const time = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const initialCalls = []
+const initial = []
+const time = (value) => value ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—'
 
 export default function App() {
-  const [tab, setTab] = useState('login'); const [tickets, setTickets] = useState(initial); const [current, setCurrent] = useState(demoActiveCall); const [calls, setCalls] = useState(initialCalls); const [notice, setNotice] = useState('Selecione o tipo de atendimento para emitir sua senha.')
+  const [tab, setTab] = useState('login'); const [tickets, setTickets] = useState(initial); const [current, setCurrent] = useState(null); const [calls, setCalls] = useState(initialCalls); const [notice, setNotice] = useState('Sincronizando dados do atendimento...'); const [apiOnline, setApiOnline] = useState(false); const [busy, setBusy] = useState(false)
+  const toViewTicket = (ticket) => ({ ...ticket, databaseId: ticket.id, id: ticket.code, issuedAt: time(ticket.issued_at), firstCallAt: time(ticket.first_called_at), secondCallAt: time(ticket.second_called_at), startedAt: time(ticket.started_at), finishedAt: time(ticket.finished_at) })
+  const refresh = useCallback(async (updateNotice = true) => { try { const [apiTickets, apiCalls] = await Promise.all([api.listTickets(), api.listRecentCalls()]); const viewTickets = apiTickets.map(toViewTicket); setTickets(viewTickets); setCalls(apiCalls.map(toViewTicket)); setCurrent(viewTickets.find((ticket) => ['CHAMADA', 'CHAMADA_NOVAMENTE', 'EM_ATENDIMENTO'].includes(ticket.status)) || null); setApiOnline(true); if (updateNotice) setNotice(`${viewTickets.filter((ticket) => ticket.status === 'AGUARDANDO').length} senha(s) aguardando atendimento.`) } catch (error) { setApiOnline(false); setNotice(error.message || 'Não foi possível conectar à API.') } }, [])
+  useEffect(() => { refresh() }, [refresh])
   const queues = useMemo(() => Object.fromEntries(Object.keys(TYPES).map((type) => [type, tickets.filter((t) => t.type === type && t.status === 'AGUARDANDO')])), [tickets])
-  const replace = (ticket) => setTickets((all) => all.map((item) => item.id === ticket.id ? ticket : item))
-  const issue = (type, patientIdentifier = '') => { const date = new Date(); const code = `${String(date.getFullYear()).slice(-2)}${String(date.getMonth()+1).padStart(2,'0')}${String(date.getDate()).padStart(2,'0')}`; const ticket = { id: `${code}-${type}${String(tickets.filter((t) => t.type === type).length + 1).padStart(3,'0')}`, type, status: 'AGUARDANDO', issuedAt: time(), ...(patientIdentifier.trim() ? { patientIdentifier: patientIdentifier.trim() } : {}) }; setTickets((all) => [...all, ticket]); setNotice(`Senha ${ticket.id} emitida. Aguarde a chamada no painel.`); return ticket }
-  const call = () => { if (current) return; const next = queues.SP[0] || queues.SE[0] || queues.CO[0] || queues.SG[0]; if (!next) return setNotice('Não há senhas aguardando atendimento.'); const ticket = { ...next, status: 'CHAMADA', desk: 'Guichê 02', firstCallAt: time() }; replace(ticket); setCurrent(ticket); setCalls((all) => [ticket, ...all]) }
-  const start = () => { if (!current) return; const ticket = { ...current, status: 'EM_ATENDIMENTO', startedAt: time() }; replace(ticket); setCurrent(ticket); setCalls((all) => all.map((item) => item.id === ticket.id ? ticket : item)) }
-  const recall = () => { if (!current) return; const ticket = { ...current, status: 'CHAMADA_NOVAMENTE', secondCallAt: time() }; replace(ticket); setCurrent(ticket); setCalls((all) => [ticket, ...all.filter((item) => item.id !== ticket.id)]); setNotice(`Última chamada: ${ticket.id}, Guichê 02.`) }
-  const finish = () => { if (!current) return; const ticket = { ...current, status: 'ATENDIDA', finishedAt: time() }; replace(ticket); setCurrent(null); setCalls((all) => all.map((item) => item.id === ticket.id ? ticket : item)); setNotice(`${ticket.id} finalizada com sucesso.`) }
+  const run = async (action, success) => { setBusy(true); try { const ticket = await action(); await refresh(false); setNotice(success(toViewTicket(ticket))); return toViewTicket(ticket) } catch (error) { setNotice(error.message || 'Operação não concluída.'); return null } finally { setBusy(false) } }
+  const issue = (type) => run(() => api.issueTicket(type), (ticket) => `Senha ${ticket.id} emitida. Aguarde a chamada no painel.`)
+  const call = () => current ? null : run(() => api.callNextTicket(), (ticket) => `${ticket.id} chamada no ${ticket.desk}.`)
+  const start = () => current && run(() => api.startAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} iniciado.`)
+  const recall = () => current && run(() => api.recallTicket(current.databaseId), (ticket) => `Última chamada: ${ticket.id}.`)
+  const finish = () => current && run(() => api.finishAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} finalizado.`)
   if (tab === 'login') return <IonApp><LoginScreen onStaffAccess={() => setTab('totem')} /></IonApp>
   if (tab === 'painel') return <IonApp>
-    <KioskHeader onProfile={() => setTab('login')} />
+    <KioskHeader onProfile={() => setTab('login')} apiOnline={apiOnline} />
     <IonContent className="panel-content"><Panel calls={calls} current={current} /></IonContent>
     <IonFooter className="kiosk-footer"><KioskNavigation tab={tab} onSelect={setTab} /></IonFooter>
   </IonApp>
   if (tab === 'totem') return <IonApp>
-    <KioskHeader onProfile={() => setTab('login')} />
-    <IonContent className="kiosk-content"><Totem issue={issue} queues={queues} /></IonContent>
+    <KioskHeader onProfile={() => setTab('login')} apiOnline={apiOnline} />
+    <IonContent className="kiosk-content"><Totem issue={issue} queues={queues} notice={notice} disabled={busy || !apiOnline} /></IonContent>
     <IonFooter className="kiosk-footer"><KioskNavigation tab={tab} onSelect={setTab} /></IonFooter>
   </IonApp>
-  return <IonApp><IonHeader><IonToolbar color="light"><IonTitle><b>Nassau</b> Tickets <IonNote>● Sistema ativo</IonNote></IonTitle></IonToolbar><IonToolbar color="light"><IonSegment value={tab} onIonChange={(e) => setTab(e.detail.value)} scrollable><Segment value="login" icon={personOutline} label="Paciente"/><Segment value="totem" icon={ticketOutline} label="Totem"/><Segment value="painel" icon={peopleOutline} label="Painel"/><Segment value="atender" icon={personOutline} label="Atender"/><Segment value="relatorios" icon={documentTextOutline} label="Relatórios"/></IonSegment></IonToolbar></IonHeader><IonContent className="ion-padding">{tab === 'totem' && <Totem issue={issue} notice={notice}/>} {tab === 'painel' && <Panel calls={calls} current={current}/>} {tab === 'atender' && <Attendance queues={queues} current={current} call={call} start={start} recall={recall} finish={finish} notice={notice}/>} {tab === 'relatorios' && <Reports tickets={tickets}/>}</IonContent></IonApp>
+  return <IonApp><IonHeader><IonToolbar color="light"><IonTitle><b>Nassau</b> Tickets <IonNote color={apiOnline ? 'success' : 'danger'}>● {apiOnline ? 'API conectada' : 'API indisponível'}</IonNote></IonTitle></IonToolbar><IonToolbar color="light"><IonSegment value={tab} onIonChange={(e) => setTab(e.detail.value)} scrollable><Segment value="login" icon={personOutline} label="Paciente"/><Segment value="totem" icon={ticketOutline} label="Totem"/><Segment value="painel" icon={peopleOutline} label="Painel"/><Segment value="atender" icon={personOutline} label="Atender"/><Segment value="relatorios" icon={documentTextOutline} label="Relatórios"/></IonSegment></IonToolbar></IonHeader><IonContent className="ion-padding">{tab === 'atender' && <Attendance queues={queues} current={current} call={call} start={start} recall={recall} finish={finish} notice={notice} disabled={busy || !apiOnline}/>} {tab === 'relatorios' && <Reports tickets={tickets}/>}</IonContent></IonApp>
 }
 function Segment({ value, icon, label }) { return <IonSegmentButton value={value}><IonIcon icon={icon}/><IonLabel>{label}</IonLabel></IonSegmentButton> }
 function KioskNavigation({ tab, onSelect }) {
   const items = [{ value: 'totem', label: 'Totem', icon: ticketOutline }, { value: 'painel', label: 'Painel', icon: desktopOutline }, { value: 'atender', label: 'Atender', icon: headsetOutline }, { value: 'relatorios', label: 'Relatórios', icon: analyticsOutline }]
   return <nav className="kiosk-navigation" aria-label="Navegação principal">{items.map((item) => <button key={item.value} type="button" className={tab === item.value ? 'active' : ''} aria-current={tab === item.value ? 'page' : undefined} onClick={() => onSelect(item.value)}><IonIcon icon={item.icon} /><span>{item.label}</span></button>)}</nav>
 }
-function KioskHeader({ onProfile }) {
+function KioskHeader({ onProfile, apiOnline }) {
   return <IonHeader className="kiosk-header">
     <IonToolbar>
       <div className="kiosk-brand">
         <div className="kiosk-brand-icon"><IonIcon icon={ticketOutline} /></div>
-        <div><strong>Nassau Tickets</strong><span><i /> Online · Laboratório</span></div>
+        <div><strong>Nassau Tickets</strong><span><i /> {apiOnline ? 'API conectada' : 'API indisponível'} · Laboratório</span></div>
         <button type="button" className="kiosk-profile" aria-label="Acessar portal do paciente" onClick={onProfile}><IonIcon icon={personCircleOutline} /></button>
       </div>
     </IonToolbar>
   </IonHeader>
 }
-function Totem({ issue, queues }) {
+function Totem({ issue, queues, notice, disabled }) {
   const [selectedType, setSelectedType] = useState(null)
   const [issuedTicket, setIssuedTicket] = useState(null)
   const [patientIdentifier, setPatientIdentifier] = useState('')
@@ -64,6 +67,10 @@ function Totem({ issue, queues }) {
       return
     }
     setPatientIdentifier(digits.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2'))
+  }
+  const confirmIssue = async (type) => {
+    const ticket = await issue(type)
+    if (ticket) setIssuedTicket(ticket)
   }
   return <main className="kiosk-screen">
     <section className="kiosk-welcome">
@@ -100,9 +107,9 @@ function Totem({ issue, queues }) {
           </div>
           <div className="service-actions">
             <span className="wait-tag"><IonIcon icon={service.type === 'SE' ? flashOutline : timeOutline} /> Espera: ~{estimatedWait} min</span>
-            <button type="button" className="issue-button" onClick={() => setSelectedType(service.type)}>Emitir Senha {service.type}<IonIcon icon={arrowForwardOutline} /></button>
+            <button type="button" className="issue-button" disabled={disabled} onClick={() => setSelectedType(service.type)}>Emitir Senha {service.type}<IonIcon icon={arrowForwardOutline} /></button>
           </div>
-          <IonAlert isOpen={selectedType === service.type} header={`${service.type} · ${info.label}`} message={info.note} buttons={[{ text: 'Cancelar', role: 'cancel' }, { text: 'Confirmar', handler: () => setIssuedTicket(issue(service.type, patientIdentifier)) }]} onDidDismiss={() => setSelectedType(null)} />
+          <IonAlert isOpen={selectedType === service.type} header={`${service.type} · ${info.label}`} message={info.note} buttons={[{ text: 'Cancelar', role: 'cancel' }, { text: 'Confirmar', handler: () => confirmIssue(service.type) }]} onDidDismiss={() => setSelectedType(null)} />
         </article>
       })}
     </section>
@@ -117,6 +124,7 @@ function Totem({ issue, queues }) {
       <button type="button" onClick={() => setAlert('A solicitação de ajuda presencial ainda não está conectada à recepção.')}><IonIcon icon={handRightOutline} /> Preciso de Ajuda Presencial</button>
     </section>
 
+    <p className="notice">{notice}</p>
     <IonAlert isOpen={!!issuedTicket} header={issuedTicket ? `Senha ${issuedTicket.id} emitida` : ''} message={issuedTicket ? `${TYPES[issuedTicket.type].label}. Aguarde a chamada no painel.` : ''} buttons={['OK']} onDidDismiss={() => setIssuedTicket(null)} />
     <IonAlert isOpen={!!alert} message={alert} buttons={['OK']} onDidDismiss={() => setAlert('')} />
   </main>
@@ -197,7 +205,7 @@ function Panel({ calls, current }) {
     <IonAlert isOpen={!!alert} message={alert} buttons={['OK']} onDidDismiss={() => setAlert('')} />
   </main>
 }
-function Attendance({ queues, current, call, start, recall, finish, notice }) { return <section className="screen"><small className="eyebrow">ÁREA DO ATENDENTE</small><h1>{current?.desk || 'Guichê 02'}</h1><p>Prioridade: SP → SE → CO → SG</p><div className="queue-grid">{Object.entries(TYPES).map(([type, info]) => <IonCard key={type}><IonCardContent><IonBadge color={info.color}>{type}</IonBadge><strong>{queues[type].length}</strong><small>na fila</small></IonCardContent></IonCard>)}</div><IonCard><IonCardContent><small className="eyebrow">{current ? 'SENHA EM OPERAÇÃO' : 'PRÓXIMO ATENDIMENTO'}</small><h2>{current?.id || 'Pronto para chamar'}</h2><IonNote>{current?.status.replaceAll('_',' ') || 'A senha só é exibida após a chamada.'}</IonNote></IonCardContent></IonCard><IonButton expand="block" onClick={call} disabled={!!current}>Chamar próxima</IonButton><IonButton expand="block" fill="outline" onClick={start} disabled={!current || current.status === 'EM_ATENDIMENTO'}>Iniciar atendimento</IonButton><IonButton expand="block" fill="outline" onClick={recall} disabled={!current}>Chamar novamente</IonButton><IonButton expand="block" fill="outline" color="danger" onClick={finish} disabled={!current || current.status !== 'EM_ATENDIMENTO'}>Finalizar atendimento</IonButton><p className="notice">{notice}</p></section> }
+function Attendance({ queues, current, call, start, recall, finish, notice, disabled }) { return <section className="screen"><small className="eyebrow">ÁREA DO ATENDENTE</small><h1>{current?.desk || 'Guichê 02'}</h1><p>Prioridade: SP → SE → SG</p><div className="queue-grid">{Object.entries(TYPES).map(([type, info]) => <IonCard key={type}><IonCardContent><IonBadge color={info.color}>{type}</IonBadge><strong>{queues[type].length}</strong><small>na fila</small></IonCardContent></IonCard>)}</div><IonCard><IonCardContent><small className="eyebrow">{current ? 'SENHA EM OPERAÇÃO' : 'PRÓXIMO ATENDIMENTO'}</small><h2>{current?.id || 'Pronto para chamar'}</h2><IonNote>{current?.status.replaceAll('_',' ') || 'A senha só é exibida após a chamada.'}</IonNote></IonCardContent></IonCard><IonButton expand="block" onClick={call} disabled={disabled || !!current}>Chamar próxima</IonButton><IonButton expand="block" fill="outline" onClick={start} disabled={disabled || !current || current.status === 'EM_ATENDIMENTO'}>Iniciar atendimento</IonButton><IonButton expand="block" fill="outline" onClick={recall} disabled={disabled || !current}>Chamar novamente</IonButton><IonButton expand="block" fill="outline" color="danger" onClick={finish} disabled={disabled || !current || current.status !== 'EM_ATENDIMENTO'}>Finalizar atendimento</IonButton><p className="notice">{notice}</p></section> }
 function Reports({ tickets }) { const done = tickets.filter((t) => t.status === 'ATENDIDA').length; return <section className="screen"><small className="eyebrow">RELATÓRIO DIÁRIO</small><h1>Visão geral</h1><div className="metrics"><Metric label="Emitidas" value={tickets.length}/><Metric label="Atendidas" value={done}/><Metric label="Aguardando" value={tickets.filter((t) => t.status === 'AGUARDANDO').length}/><Metric label="Atendimento" value={`${tickets.length ? Math.round(done/tickets.length*100) : 0}%`}/></div><h2>Emissões por prioridade</h2><IonList inset>{Object.entries(TYPES).map(([type, info]) => <IonItem key={type}><IonBadge color={info.color}>{type}</IonBadge><IonLabel>{info.label}</IonLabel><b>{tickets.filter((t) => t.type === type).length}</b></IonItem>)}</IonList><h2>Auditoria recente</h2><IonList inset>{tickets.slice().reverse().map((ticket) => <IonItem key={ticket.id}><IonLabel><b>{ticket.id}</b><small>{ticket.status.replaceAll('_',' ')}</small></IonLabel><IonNote slot="end">{ticket.finishedAt || ticket.startedAt || ticket.issuedAt}</IonNote></IonItem>)}</IonList></section> }
 function Metric({ label, value }) { return <IonCard><IonCardContent><strong>{value}</strong><small>{label}</small></IonCardContent></IonCard> }
 function LoginScreen({ onStaffAccess }) {
