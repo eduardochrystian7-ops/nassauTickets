@@ -14,12 +14,74 @@ Sistema de controle de atendimento para um Laboratório de Análises Clínicas.
 
 ```powershell
 cd backend
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uvicorn app.main:app --reload --port 8000
 ```
 
 - Saúde da API: `http://127.0.0.1:8000/health`
 - Documentação e testes: `http://127.0.0.1:8000/docs`
+
+Antes de iniciar a API, configure o `DATABASE_URL` no arquivo `backend/.env` com os dados do MySQL e ajuste `CORS_ORIGINS` para as origens permitidas do frontend. O arquivo `.env.example` contém a configuração de referência.
+
+Na inicialização, a API cria as tabelas declaradas pelos modelos SQLAlchemy quando elas ainda não existem.
+
+## Backend
+
+O backend é uma API REST construída com **Python, FastAPI e SQLAlchemy**, utilizando **MySQL** como banco de dados e **Pydantic** para validação dos dados de entrada e saída.
+
+### Estrutura do backend
+
+```text
+backend/
+|-- app/
+|   |-- api/routes/       # Endpoints da API
+|   |-- core/             # Configurações da aplicação
+|   |-- db/               # Conexão e sessão do SQLAlchemy
+|   |-- models/           # Modelos de banco de dados
+|   |-- schemas/          # Contratos Pydantic das requisições e respostas
+|   `-- main.py           # Inicialização da aplicação e CORS
+|-- .env.example          # Variáveis de ambiente de referência
+`-- requirements.txt      # Dependencias Python
+```
+
+### Principais recursos da API
+
+| Recurso | Prefixo | Responsabilidade |
+|---|---|---|
+| Senhas | `/api/v1/tickets` | Emissão, consulta e mudança de estado das senhas |
+| Atendimento | `/api/v1/attendance` | Painel operacional e chamada da próxima senha |
+| Chamadas | `/api/v1/calls` | Consulta das chamadas recentes |
+| Relatórios | `/api/v1/reports` | Resumos diários, por período, prioridade e guichê |
+| Autenticação | `/api/v1/auth` | Cadastro e login de usuários com senha criptografada |
+
+A API também disponibiliza:
+
+- `GET /health`: verifica se a aplicacao consegue conectar ao MySQL;
+- `GET /docs`: interface interativa Swagger UI;
+- `GET /redoc`: documentacao alternativa em Redoc.
+
+### Configuracao
+
+As configuracoes da API sao lidas de variaveis de ambiente pelo `app/core/config.py`:
+
+| Variavel | Obrigatoria | Finalidade |
+|---|---|---|
+| `APP_NAME` | Nao | Nome exibido pela aplicacao FastAPI |
+| `ENVIRONMENT` | Nao | Identifica o ambiente de execucao |
+| `DATABASE_URL` | Sim | URL SQLAlchemy de conexao com o MySQL |
+| `CORS_ORIGINS` | Nao | Lista de origens separadas por virgula |
+
+Exemplo de configuracao:
+
+```env
+APP_NAME=Nassau Tickets API
+ENVIRONMENT=development
+DATABASE_URL=mysql+pymysql://usuario:senha@127.0.0.1:3306/nassau_tickets
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
 
 ### Aplicativo
 
@@ -44,13 +106,12 @@ Permitir a emissão anônima de senhas, o atendimento por guichê e a visualiza�
 
 - `frontend/`: aplicativo Ionic React com integração Capacitor;
 - `docs/`: artefatos de branding, MER, mockups, UML e requisitos;
-- `backend/`: reservado para a futura integração de serviços.
+- `backend/`: API FastAPI para autenticação, senhas, atendimento, chamadas e relatórios.
 
 ## Como executar o frontend
 
 ```bash
 cd frontend
-npm install
 npm install
 npm run dev
 ```
