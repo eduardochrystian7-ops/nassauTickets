@@ -70,9 +70,9 @@ npm run dev
 | Chrystian Eduardo Santos Sousa | 01862423 | Scrum Master |
 | Heytor Farias Fernando da Silva | 01857126 | Documentador |
 | Jair Liberato da Silva Filho | 01864955 | Testador |
-| Luiz Vinicius da Silva Cavalcanti | 01863636 | Desenvolvedor |
+| Luiz Vinicius da Silva Cavalcanti | 01863636 | Testador |
 | Marcelo Nascimento Da Silva | 01865122 | Desenvolvedor |
-| Thiago Henrique Dos Santos Medino Rodrigues | 01864917 | Desenvolvedor |
+| Thiago Henrique Dos Santos Medino Rodrigues | 01864917 | Testador |
 
 ## Branches
 
