@@ -28,6 +28,34 @@ Antes de iniciar a API, configure o `DATABASE_URL` no arquivo `backend/.env` com
 
 Na inicialização, a API cria as tabelas declaradas pelos modelos SQLAlchemy quando elas ainda não existem.
 
+## Teste por outras pessoas (Docker)
+
+Para que professores e colegas testem em outra máquina, use a versão empacotada. Ela sobe MySQL, FastAPI e o frontend juntos; o navegador acessa somente o frontend em uma URL única.
+
+1. Instale o Docker Desktop e abra-o.
+2. Na raiz do projeto, crie o arquivo de configuração sem expor senhas no Git:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+```
+
+3. Edite `.env.docker` e substitua as duas senhas de exemplo por senhas fortes, sem `@`, `:`, `/` ou `#`.
+4. Inicie os serviços:
+
+```powershell
+docker compose --env-file .env.docker up --build -d
+```
+
+5. No seu computador, abra `http://localhost:8080`. Na mesma rede Wi-Fi, outras pessoas acessam `http://SEU_IP_LOCAL:8080`.
+
+Para descobrir o IP local, execute `ipconfig` e use o valor IPv4. Se o Firewall perguntar, permita acesso em rede privada à porta 8080. Para encerrar os serviços:
+
+```powershell
+docker compose --env-file .env.docker down
+```
+
+Para teste fora da sua rede (por exemplo, o professor na casa dele), publique estes mesmos containers em um provedor de nuvem com Docker e MySQL gerenciado. Não publique a porta do MySQL: mantenha apenas a URL HTTPS do frontend exposta.
+
 ## Backend
 
 O backend é uma API REST construída com **Python, FastAPI e SQLAlchemy**, utilizando **MySQL** como banco de dados e **Pydantic** para validação dos dados de entrada e saída.

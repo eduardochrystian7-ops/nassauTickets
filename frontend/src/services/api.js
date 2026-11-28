@@ -1,4 +1,6 @@
-const baseUrl = import.meta.env.VITE_API_URL
+// Em desenvolvimento, usa a URL declarada no .env. Em produção, o Nginx
+// encaminha /api para o FastAPI na mesma origem pública.
+const baseUrl = import.meta.env.VITE_API_URL || "/api/v1"
 
 async function request(path, options = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
