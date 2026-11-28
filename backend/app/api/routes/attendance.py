@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import desc, select
@@ -6,12 +6,52 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.ticket import Ticket, TicketAudit, TicketStatus, TicketType
+from app.schemas.attendance import AttendanceDashboardResponse, QueueSummaryResponse
 from app.schemas.ticket import NextCallRequest, TicketResponse
 
 router = APIRouter(
     prefix="/api/v1/attendance",
     tags=["Atendimento"],
 )
+
+
+@router.get("/dashboard", response_model=AttendanceDashboardResponse)
+def get_attendance_dashboard(db: Session = Depends(get_db)):
+    today_start = datetime.combine(datetime.today().date(), time.min)
+    tomorrow_start = today_start + timedelta(days=1)
+    tickets = db.scalars(
+        select(Ticket).where(
+            Ticket.issued_at >= today_start,
+            Ticket.issued_at < tomorrow_start,
+        )
+    ).all()
+
+    waiting_tickets = [ticket for ticket in tickets if ticket.status == TicketStatus.AGUARDANDO]
+    attended_tickets = [ticket for ticket in tickets if ticket.status == TicketStatus.ATENDIDA]
+    wait_durations = [
+        (ticket.first_called_at - ticket.issued_at).total_seconds()
+        for ticket in tickets
+        if ticket.first_called_at and ticket.issued_at
+    ]
+    service_durations = [
+        (ticket.finished_at - ticket.started_at).total_seconds()
+        for ticket in attended_tickets
+        if ticket.started_at and ticket.finished_at
+    ]
+
+    return AttendanceDashboardResponse(
+        waiting=len(waiting_tickets),
+        attended_today=len(attended_tickets),
+        average_wait_seconds=round(sum(wait_durations) / len(wait_durations)) if wait_durations else None,
+        average_service_seconds=round(sum(service_durations) / len(service_durations)) if service_durations else None,
+        queues=[
+            QueueSummaryResponse(
+                type=ticket_type,
+                waiting=sum(ticket.type == ticket_type for ticket in waiting_tickets),
+            )
+            for ticket_type in TicketType
+        ],
+    )
 
 
 @router.post(

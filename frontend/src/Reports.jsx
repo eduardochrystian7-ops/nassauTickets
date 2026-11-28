@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { IonAlert, IonIcon } from '@ionic/react'
 import { businessOutline, calendarOutline, checkmarkCircleOutline, documentTextOutline, notificationsOutline, peopleOutline, personOutline, printOutline, refreshOutline, stopwatchOutline, swapHorizontalOutline, timeOutline, timerOutline, trendingDownOutline, trendingUpOutline } from 'ionicons/icons'
+import { api } from './services/api'
 
 const TYPES = {
   SP: { label: 'Preferencial', color: 'SP' },
@@ -30,6 +31,7 @@ export default function Reports({ tickets, refresh }) {
   const [period, setPeriod] = useState('today')
   const [customDate, setCustomDate] = useState(() => dateInputValue(new Date()))
   const [showAlerts, setShowAlerts] = useState(false)
+  const [summary, setSummary] = useState(null)
 
   useEffect(() => {
     const timer = setInterval(() => refresh(false), 60_000)
@@ -66,6 +68,16 @@ export default function Reports({ tickets, refresh }) {
     previousStart.setDate(previousStart.getDate() - 1)
   }
 
+  const rangeStart = dateInputValue(startDate)
+  const rangeEnd = dateInputValue(new Date(endDate.getTime() - 1))
+  useEffect(() => {
+    let cancelled = false
+    api.getReportSummary(rangeStart, rangeEnd)
+      .then((result) => { if (!cancelled) setSummary(result) })
+      .catch(() => { if (!cancelled) setSummary(null) })
+    return () => { cancelled = true }
+  }, [rangeStart, rangeEnd])
+
   const issuedIn = (ticket, start, end) => {
     const issuedAt = new Date(ticket.issued_at)
     return Number.isFinite(issuedAt.getTime()) && issuedAt >= start && issuedAt < end
@@ -76,29 +88,38 @@ export default function Reports({ tickets, refresh }) {
     : []
   const attended = periodTickets.filter((ticket) => ticket.status === 'ATENDIDA')
   const waiting = periodTickets.filter((ticket) => ticket.status === 'AGUARDANDO')
-  const completionRate = periodTickets.length ? Math.round(attended.length / periodTickets.length * 100) : 0
+  const reportIssued = summary?.issued ?? periodTickets.length
+  const reportAttended = summary?.attended ?? attended.length
+  const reportWaiting = summary?.waiting ?? waiting.length
+  const completionRate = summary?.completion_rate ?? (periodTickets.length ? Math.round(attended.length / periodTickets.length * 100) : 0)
   const waitingByType = Object.keys(TYPES).map((type) => ({
     type,
     count: waiting.filter((ticket) => ticket.type === type).length,
   }))
-  const attendanceChange = previousStart
-    ? previousTickets.length
-      ? `${Math.round((periodTickets.length - previousTickets.length) / previousTickets.length * 100)}% vs. período anterior`
-      : periodTickets.length ? 'Novos atendimentos no período' : 'Sem atendimentos no período'
-    : 'Selecione um intervalo para comparar'
+  const attendanceChange = !previousStart
+    ? 'Selecione um intervalo para comparar'
+    : summary
+      ? summary.previous_issued
+        ? `${Math.round((reportIssued - summary.previous_issued) / summary.previous_issued * 100)}% vs. período anterior`
+        : reportIssued ? 'Novos atendimentos no período' : 'Sem atendimentos no período'
+      : previousTickets.length
+        ? `${Math.round((periodTickets.length - previousTickets.length) / previousTickets.length * 100)}% vs. período anterior`
+        : periodTickets.length ? 'Novos atendimentos no período' : 'Sem atendimentos no período'
   const attendanceChangeClass = attendanceChange.startsWith('-') ? 'decrease' : ''
-  const tme = meanDuration(periodTickets, 'issued_at', 'first_called_at')
-  const tma = meanDuration(attended, 'started_at', 'finished_at')
+  const tme = summary?.average_wait_seconds == null ? meanDuration(periodTickets, 'issued_at', 'first_called_at') : summary.average_wait_seconds * 1000
+  const tma = summary?.average_service_seconds == null ? meanDuration(attended, 'started_at', 'finished_at') : summary.average_service_seconds * 1000
   const countsByType = Object.keys(TYPES).map((type) => ({
     type,
-    count: periodTickets.filter((ticket) => ticket.type === type).length,
+    count: summary?.by_type?.find((item) => item.type === type)?.issued ?? periodTickets.filter((ticket) => ticket.type === type).length,
   }))
   const totalByType = countsByType.reduce((sum, item) => sum + item.count, 0)
 
   const hourlyBins = Array.from({ length: 8 }, (_, index) => {
     const hour = (index * 3 + 6) % 24
     const nextHour = (hour + 3) % 24
-    const count = periodTickets.filter((ticket) => {
+    const count = summary?.hourly
+      ? summary.hourly.filter((item) => hour < nextHour ? item.hour >= hour && item.hour < nextHour : item.hour >= hour || item.hour < nextHour).reduce((sum, item) => sum + item.issued, 0)
+      : periodTickets.filter((ticket) => {
       const ticketHour = new Date(ticket.issued_at).getHours()
       return hour < nextHour
         ? ticketHour >= hour && ticketHour < nextHour
@@ -119,8 +140,8 @@ export default function Reports({ tickets, refresh }) {
     return result
   }, {})).sort((first, second) => second.activeCount - first.activeCount || second.count - first.count)
   const activeDeskCount = desks.filter((desk) => desk.activeCount > 0).length
-  const alertMessage = waiting.length
-    ? `${waiting.length} senha(s) aguardando no período selecionado: ${waitingByType.filter((item) => item.count).map((item) => `${item.type}: ${item.count}`).join(' · ')}.`
+  const alertMessage = reportWaiting
+    ? `${reportWaiting} senha(s) aguardando no período selecionado: ${waitingByType.filter((item) => item.count).map((item) => `${item.type}: ${item.count}`).join(' · ')}.`
     : 'Nenhuma senha aguardando no período selecionado.'
 
   return <main className="reports-screen">
@@ -145,7 +166,7 @@ export default function Reports({ tickets, refresh }) {
     <section className="report-metrics" aria-label="Indicadores do período">
       <article className="report-metric">
         <div><span>Atendimentos</span><IonIcon icon={peopleOutline} /></div>
-        <strong>{periodTickets.length}</strong>
+        <strong>{reportIssued}</strong>
         <small className={attendanceChangeClass}><IonIcon icon={attendanceChangeClass ? trendingDownOutline : trendingUpOutline} /> {attendanceChange}</small>
       </article>
       <article className="report-metric">
@@ -161,7 +182,7 @@ export default function Reports({ tickets, refresh }) {
       <article className="report-metric">
         <div><span>Conclusão</span><IonIcon icon={checkmarkCircleOutline} /></div>
         <strong>{completionRate}<small>%</small></strong>
-        <small><IonIcon icon={checkmarkCircleOutline} /> {attended.length} de {periodTickets.length} concluídos</small>
+        <small><IonIcon icon={checkmarkCircleOutline} /> {reportAttended} de {reportIssued} concluídos</small>
       </article>
     </section>
 
@@ -206,7 +227,7 @@ export default function Reports({ tickets, refresh }) {
 
     <section className="report-actions">
       <button type="button" className="export-report" onClick={() => window.print()}><IonIcon icon={printOutline} /> Exportar PDF</button>
-      <button type="button" className="report-alerts" onClick={() => setShowAlerts(true)}><IonIcon icon={notificationsOutline} /> Alertas{waiting.length > 0 && <i />}</button>
+      <button type="button" className="report-alerts" onClick={() => setShowAlerts(true)}><IonIcon icon={notificationsOutline} /> Alertas{reportWaiting > 0 && <i />}</button>
     </section>
     <p className="report-refresh-note"><IonIcon icon={refreshOutline} /> Dados atualizados automaticamente a cada 60s</p>
     <IonAlert isOpen={showAlerts} header="Alertas operacionais" message={alertMessage} buttons={['OK']} onDidDismiss={() => setShowAlerts(false)} />

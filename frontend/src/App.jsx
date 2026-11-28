@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IonAlert, IonApp, IonContent, IonFooter, IonHeader, IonIcon, IonLabel, IonNote, IonSegment, IonSegmentButton, IonTitle, IonToolbar } from '@ionic/react'
 import { analyticsOutline, arrowForwardOutline, businessOutline, cardOutline, checkmarkCircleOutline, closeCircleOutline, desktopOutline, documentTextOutline, eyeOffOutline, eyeOutline, fingerPrintOutline, flashOutline, handRightOutline, headsetOutline, informationCircleOutline, leafOutline, lockClosedOutline, medicalOutline, megaphoneOutline, notificationsOutline, peopleOutline, personCircleOutline, personOutline, playCircleOutline, qrCodeOutline, refreshOutline, searchOutline, shieldCheckmarkOutline, ticketOutline, timeOutline, volumeHighOutline, volumeMuteOutline } from 'ionicons/icons'
 import { api } from './services/api'
@@ -15,24 +15,71 @@ const initialCalls = []
 const initial = []
 const time = (value) => value ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)) : '—'
 
+function speakCall(ticket, isLastCall, audioContext) {
+  if (typeof window === 'undefined') return
+  if (audioContext) {
+    const oscillator = audioContext.createOscillator()
+    const gain = audioContext.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(880, audioContext.currentTime)
+    oscillator.frequency.setValueAtTime(1175, audioContext.currentTime + 0.18)
+    gain.gain.setValueAtTime(0.0001, audioContext.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.18, audioContext.currentTime + 0.03)
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.42)
+    oscillator.connect(gain).connect(audioContext.destination)
+    oscillator.start()
+    oscillator.stop(audioContext.currentTime + 0.43)
+  }
+  if (!('speechSynthesis' in window)) return
+  const priority = TYPES[ticket.type]?.label || ticket.type
+  const prefix = isLastCall ? 'Atenção. Última chamada.' : 'Atenção.'
+  const utterance = new SpeechSynthesisUtterance(`${prefix} Senha ${ticket.type} ${ticket.id.slice(-3)}. ${priority}. Dirija-se ao ${ticket.desk || 'Guichê 02'}.`)
+  utterance.lang = 'pt-BR'
+  utterance.rate = 0.85
+  const voice = window.speechSynthesis.getVoices().find((item) => item.lang.toLowerCase().startsWith('pt-br'))
+  if (voice) utterance.voice = voice
+  window.speechSynthesis.cancel()
+  window.speechSynthesis.speak(utterance)
+}
+
 export default function App() {
-  const [tab, setTab] = useState('login'); const [tickets, setTickets] = useState(initial); const [current, setCurrent] = useState(null); const [calls, setCalls] = useState(initialCalls); const [notice, setNotice] = useState('Sincronizando dados do atendimento...'); const [apiOnline, setApiOnline] = useState(false); const [busy, setBusy] = useState(false); const [patient, setPatient] = useState(() => { try { return JSON.parse(localStorage.getItem('nassau-patient') || 'null') } catch { return null } })
+  const [tab, setTab] = useState('login'); const [tickets, setTickets] = useState(initial); const [current, setCurrent] = useState(null); const [calls, setCalls] = useState(initialCalls); const [notice, setNotice] = useState('Sincronizando dados do atendimento...'); const [apiOnline, setApiOnline] = useState(false); const [busy, setBusy] = useState(false); const [attendanceStats, setAttendanceStats] = useState(null); const [soundEnabled, setSoundEnabled] = useState(true); const [patient, setPatient] = useState(() => { try { return JSON.parse(localStorage.getItem('nassau-patient') || 'null') } catch { return null } }); const audioContext = useRef(null); const speechUnlocked = useRef(false)
+  const prepareAudio = useCallback(() => {
+    if (typeof window === 'undefined') return null
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext
+    if (!AudioContextClass) return null
+    if (!audioContext.current) audioContext.current = new AudioContextClass()
+    if (audioContext.current.state === 'suspended') audioContext.current.resume()
+    return audioContext.current
+  }, [])
+  const unlockSpeech = useCallback(() => {
+    const context = prepareAudio()
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && !speechUnlocked.current) {
+      const unlock = new SpeechSynthesisUtterance(' ')
+      unlock.volume = 0
+      window.speechSynthesis.speak(unlock)
+      speechUnlocked.current = true
+    }
+    return context
+  }, [prepareAudio])
+  const announce = useCallback((ticket, isLastCall = false) => { if (soundEnabled) speakCall(ticket, isLastCall, prepareAudio()) }, [prepareAudio, soundEnabled])
   const toViewTicket = (ticket) => ({ ...ticket, databaseId: ticket.id, id: ticket.code, issuedAt: time(ticket.issued_at), firstCallAt: time(ticket.first_called_at), secondCallAt: time(ticket.second_called_at), startedAt: time(ticket.started_at), finishedAt: time(ticket.finished_at) })
-  const refresh = useCallback(async (updateNotice = true) => { try { const [apiTickets, apiCalls] = await Promise.all([api.listTickets(), api.listRecentCalls()]); const viewTickets = apiTickets.map(toViewTicket); setTickets(viewTickets); setCalls(apiCalls.map(toViewTicket)); setCurrent(viewTickets.find((ticket) => ['CHAMADA', 'CHAMADA_NOVAMENTE', 'EM_ATENDIMENTO'].includes(ticket.status)) || null); setApiOnline(true); if (updateNotice) setNotice(`${viewTickets.filter((ticket) => ticket.status === 'AGUARDANDO').length} senha(s) aguardando atendimento.`) } catch (error) { setApiOnline(false); setNotice(error.message || 'Não foi possível conectar à API.') } }, [])
+  const refresh = useCallback(async (updateNotice = true) => { try { const [apiTickets, apiCalls, dashboard] = await Promise.all([api.listTickets(), api.listRecentCalls(), api.getAttendanceDashboard()]); const viewTickets = apiTickets.map(toViewTicket); setTickets(viewTickets); setCalls(apiCalls.map(toViewTicket)); setAttendanceStats(dashboard); setCurrent(viewTickets.find((ticket) => ['CHAMADA', 'CHAMADA_NOVAMENTE', 'EM_ATENDIMENTO'].includes(ticket.status)) || null); setApiOnline(true); if (updateNotice) setNotice(`${dashboard.waiting} senha(s) aguardando atendimento.`) } catch (error) { setApiOnline(false); setNotice(error.message || 'Não foi possível conectar à API.') } }, [])
   useEffect(() => { refresh() }, [refresh])
+  useEffect(() => { const timer = setInterval(() => refresh(false), 10_000); return () => clearInterval(timer) }, [refresh])
   const queues = useMemo(() => Object.fromEntries(Object.keys(TYPES).map((type) => [type, tickets.filter((t) => t.type === type && t.status === 'AGUARDANDO')])), [tickets])
   const run = async (action, success) => { setBusy(true); try { const ticket = await action(); await refresh(false); setNotice(success(toViewTicket(ticket))); return toViewTicket(ticket) } catch (error) { setNotice(error.message || 'Operação não concluída.'); return null } finally { setBusy(false) } }
   const issue = (type) => run(() => api.issueTicket(type), (ticket) => `Senha ${ticket.id} emitida. Aguarde a chamada no painel.`)
-  const call = () => current ? null : run(() => api.callNextTicket(), (ticket) => `${ticket.id} chamada no ${ticket.desk}.`)
+  const call = () => { unlockSpeech(); return current ? null : run(() => api.callNextTicket(), (ticket) => { announce(ticket); return `${ticket.id} chamada no ${ticket.desk}.` }) }
   const start = () => current && run(() => api.startAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} iniciado.`)
-  const recall = () => current && run(() => api.recallTicket(current.databaseId), (ticket) => `Última chamada: ${ticket.id}.`)
+  const recall = () => { unlockSpeech(); return current && run(() => api.recallTicket(current.databaseId), (ticket) => { announce(ticket, true); return `Última chamada: ${ticket.id}.` }) }
   const finish = () => current && run(() => api.finishAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} finalizado.`)
   const absent = () => current && run(() => api.markAbsent(current.databaseId), (ticket) => `Senha ${ticket.id} marcada como não compareceu.`)
   const authenticated = (user) => { setPatient(user); localStorage.setItem('nassau-patient', JSON.stringify(user)); setNotice(`Olá, ${user.full_name}. Seu perfil está conectado.`); setTab('totem') }
   if (tab === 'login') return <IonApp><LoginScreen onStaffAccess={() => setTab('totem')} onAuthenticated={authenticated} patient={patient} /></IonApp>
   if (tab === 'painel') return <IonApp>
     <KioskHeader onProfile={() => setTab('login')} apiOnline={apiOnline} />
-    <IonContent className="panel-content"><Panel calls={calls} current={current} /></IonContent>
+    <IonContent className="panel-content"><Panel calls={calls} current={current} soundOn={soundEnabled} onToggleSound={() => setSoundEnabled((value) => !value)} /></IonContent>
     <IonFooter className="kiosk-footer"><KioskNavigation tab={tab} onSelect={setTab} /></IonFooter>
   </IonApp>
   if (tab === 'totem') return <IonApp>
@@ -50,7 +97,7 @@ export default function App() {
   if (tab === 'atender') return <IonApp>
     <KioskHeader onProfile={() => setTab('login')} apiOnline={apiOnline} />
     <IonContent className="attendance-content">
-      <Attendance queues={queues} tickets={tickets} current={current} call={call} start={start} recall={recall} finish={finish} absent={absent} notice={notice} disabled={busy || !apiOnline} apiOnline={apiOnline} />
+      <Attendance queues={queues} tickets={tickets} stats={attendanceStats} current={current} call={call} start={start} recall={recall} finish={finish} absent={absent} notice={notice} disabled={busy || !apiOnline} apiOnline={apiOnline} />
     </IonContent>
     <IonFooter className="kiosk-footer"><KioskNavigation tab={tab} onSelect={setTab} /></IonFooter>
   </IonApp>
@@ -146,15 +193,15 @@ function Totem({ issue, queues, notice, disabled }) {
     <IonAlert isOpen={!!alert} message={alert} buttons={['OK']} onDidDismiss={() => setAlert('')} />
   </main>
 }
-function Panel({ calls, current }) {
+function Panel({ calls, current, soundOn, onToggleSound }) {
   const [elapsed, setElapsed] = useState(current?.elapsedSeconds || 0)
-  const [soundOn, setSoundOn] = useState(true)
   const [vibrationOn, setVibrationOn] = useState(false)
   const [alert, setAlert] = useState('')
   const active = current?.status === 'ATENDIDA' ? null : current
   const recent = calls.filter((ticket) => ticket.id !== active?.id).slice(0, 3)
   const category = { SP: 'Prioridade Legal · Exames Laboratoriais', SG: 'Atendimento Geral', SE: 'Entrega de Laudos', CO: 'Sangue & Curva' }
-  const statusLabel = { CHAMADA: '1º Chamado', CHAMADA_NOVAMENTE: 'Chamado novamente', EM_ATENDIMENTO: 'Em atendimento', ATENDIDA: 'Finalizado', COLETA_INICIADA: 'Coleta iniciada' }
+  const statusLabel = { CHAMADA: '1º Chamado', CHAMADA_NOVAMENTE: 'Última chamada', EM_ATENDIMENTO: 'Em atendimento', ATENDIDA: 'Finalizado', COLETA_INICIADA: 'Coleta iniciada' }
+  const isLastCall = active?.status === 'CHAMADA_NOVAMENTE'
 
   useEffect(() => {
     setElapsed(current?.elapsedSeconds || 0)
@@ -175,12 +222,12 @@ function Panel({ calls, current }) {
     <section className="panel-unit-status">
       <div className="panel-unit-copy"><i /><div><strong>Unidade Nassau Central</strong><span>Painel Geral · Térreo</span></div></div>
       <time>{displayTime}</time>
-      <button type="button" aria-label={soundOn ? 'Desativar som' : 'Ativar som'} onClick={() => setSoundOn(!soundOn)}><IonIcon icon={soundOn ? volumeHighOutline : volumeMuteOutline} /></button>
+      <button type="button" aria-label={soundOn ? 'Desativar som' : 'Ativar som'} onClick={onToggleSound}><IonIcon icon={soundOn ? volumeHighOutline : volumeMuteOutline} /></button>
     </section>
 
     <section className="current-call-card">
       <div className="call-card-top">
-        <span className="current-call-label"><IonIcon icon={notificationsOutline} /> CHAMADA ATUAL</span>
+        <span className="current-call-label"><IonIcon icon={notificationsOutline} /> {isLastCall ? 'ÚLTIMA CHAMADA' : 'CHAMADA ATUAL'}</span>
         <span className="call-time"><IonIcon icon={timeOutline} /> {active ? 'Agora mesmo' : 'Aguardando chamada'}</span>
       </div>
       <div className="called-ticket">
@@ -193,7 +240,7 @@ function Panel({ calls, current }) {
         <span><small>DIRIJA-SE AO</small><strong>{active.desk || 'GUICHÊ 03'} · {(active.location || 'TÉRREO').toUpperCase()}</strong><small>Triagem e Abertura de Protocolo</small></span>
         <IonIcon className="direction-arrow" icon={arrowForwardOutline} />
       </div> : <p className="panel-empty">Você será avisado quando sua senha for chamada.</p>}
-      <div className="called-patient"><span><IonIcon icon={personOutline} /> Paciente: <b>{active?.patientName || 'Identificação não informada'}</b></span>{active && <strong><i /> {statusLabel[active.status] || 'Chamado'}</strong>}</div>
+      <div className="called-patient"><span><IonIcon icon={personOutline} /> Paciente: <b>{active?.patientName || 'Identificação não informada'}</b></span>{active && <strong><i /> {isLastCall ? 'ÚLTIMA CHAMADA' : statusLabel[active.status] || 'Chamado'}</strong>}</div>
     </section>
 
     <section className="recent-calls">
@@ -222,7 +269,7 @@ function Panel({ calls, current }) {
     <IonAlert isOpen={!!alert} message={alert} buttons={['OK']} onDidDismiss={() => setAlert('')} />
   </main>
 }
-function Attendance({ queues, tickets, current, call, start, recall, finish, absent, notice, disabled, apiOnline }) {
+function Attendance({ queues, tickets, stats, current, call, start, recall, finish, absent, notice, disabled, apiOnline }) {
   const [elapsed, setElapsed] = useState(0)
   const [confirmAbsent, setConfirmAbsent] = useState(false)
   const [confirmFinish, setConfirmFinish] = useState(false)
@@ -242,6 +289,11 @@ function Attendance({ queues, tickets, current, call, start, recall, finish, abs
     .filter((duration) => Number.isFinite(duration) && duration >= 0)
   const averageMinutes = durations.length ? Math.round(durations.reduce((sum, duration) => sum + duration, 0) / durations.length / 60000) : null
   const averageWait = waitDurations.length ? Math.round(waitDurations.reduce((sum, duration) => sum + duration, 0) / waitDurations.length / 60000) : 0
+  const queueTotals = Object.fromEntries((stats?.queues || []).map((queue) => [queue.type, queue.waiting]))
+  const displayedWait = stats?.average_wait_seconds == null ? averageWait : Math.round(stats.average_wait_seconds / 60)
+  const displayedAttended = stats?.attended_today ?? attendedToday.length
+  const displayedServiceSeconds = stats?.average_service_seconds
+  const displayedTma = displayedServiceSeconds == null ? (averageMinutes === null ? '—' : `${String(Math.floor(averageMinutes / 60)).padStart(2, '0')}:${String(averageMinutes % 60).padStart(2, '0')}`) : `${String(Math.floor(displayedServiceSeconds / 3600)).padStart(2, '0')}:${String(Math.floor(displayedServiceSeconds % 3600 / 60)).padStart(2, '0')}`
   const displayTime = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
   const statusLabel = current?.status === 'EM_ATENDIMENTO' ? 'Em Atendimento' : current ? 'Aguardando paciente' : 'Disponível'
   const statusTone = current?.status === 'EM_ATENDIMENTO' ? 'in-service' : current ? 'called' : 'ready'
@@ -300,19 +352,19 @@ function Attendance({ queues, tickets, current, call, start, recall, finish, abs
     </section>
 
     <section className="unit-queue-card">
-      <div className="unit-queue-heading"><h2><IonIcon icon={peopleOutline} /> Fila da Unidade</h2><span>Tempo médio na fila: {averageWait} min</span></div>
+      <div className="unit-queue-heading"><h2><IonIcon icon={peopleOutline} /> Fila da Unidade</h2><span>Tempo médio na fila: {displayedWait} min</span></div>
       <div className="unit-queue-stats">
         <div><span>Todos</span><strong>{waiting.length}</strong></div>
-        <div className="priority"><span>SP (Pref.)</span><strong>{queues.SP.length}</strong></div>
-        <div><span>SG (Geral)</span><strong>{queues.SG.length}</strong></div>
-        <div><span>SE (Exames)</span><strong>{queues.SE.length}</strong></div>
+        <div className="priority"><span>SP (Pref.)</span><strong>{queueTotals.SP ?? queues.SP.length}</strong></div>
+        <div><span>SG (Geral)</span><strong>{queueTotals.SG ?? queues.SG.length}</strong></div>
+        <div><span>SE (Exames)</span><strong>{queueTotals.SE ?? queues.SE.length}</strong></div>
       </div>
     </section>
 
     <section className="attendant-metrics">
-      <div><span className="metric-icon"><IonIcon icon={handRightOutline} /></span><strong>{attendedToday.length}</strong><span>Atendidos hoje</span></div>
+      <div><span className="metric-icon"><IonIcon icon={handRightOutline} /></span><strong>{displayedAttended}</strong><span>Atendidos hoje</span></div>
       <i />
-      <div><span className="metric-icon timer"><IonIcon icon={timeOutline} /></span><strong>{averageMinutes === null ? '—' : `${String(Math.floor(averageMinutes / 60)).padStart(2, '0')}:${String(averageMinutes % 60).padStart(2, '0')}`}</strong><span>TMA Médio</span></div>
+      <div><span className="metric-icon timer"><IonIcon icon={timeOutline} /></span><strong>{displayedTma}</strong><span>TMA Médio</span></div>
     </section>
     <p className="attendance-notice" role="status">{apiOnline ? notice : 'API indisponível. Reconecte para realizar ações de atendimento.'}</p>
 

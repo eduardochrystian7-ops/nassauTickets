@@ -84,4 +84,12 @@ export const api = {
   getDailyReport() {
     return request("/reports/daily")
   },
+
+  getAttendanceDashboard() {
+    return request("/attendance/dashboard")
+  },
+
+  getReportSummary(startDate, endDate) {
+    return request(`/reports/summary?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`)
+  },
 }
