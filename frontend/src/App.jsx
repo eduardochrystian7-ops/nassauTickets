@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { IonAlert, IonApp, IonBadge, IonButton, IonCard, IonCardContent, IonContent, IonFooter, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonNote, IonSegment, IonSegmentButton, IonTitle, IonToolbar } from '@ionic/react'
-import { analyticsOutline, arrowForwardOutline, businessOutline, cardOutline, desktopOutline, documentTextOutline, eyeOffOutline, eyeOutline, fingerPrintOutline, flashOutline, handRightOutline, headsetOutline, informationCircleOutline, leafOutline, lockClosedOutline, medicalOutline, notificationsOutline, peopleOutline, personCircleOutline, personOutline, qrCodeOutline, searchOutline, ticketOutline, timeOutline, volumeHighOutline, volumeMuteOutline } from 'ionicons/icons'
+import { IonAlert, IonApp, IonContent, IonFooter, IonHeader, IonIcon, IonLabel, IonNote, IonSegment, IonSegmentButton, IonTitle, IonToolbar } from '@ionic/react'
+import { analyticsOutline, arrowForwardOutline, businessOutline, cardOutline, checkmarkCircleOutline, closeCircleOutline, desktopOutline, documentTextOutline, eyeOffOutline, eyeOutline, fingerPrintOutline, flashOutline, handRightOutline, headsetOutline, informationCircleOutline, leafOutline, lockClosedOutline, medicalOutline, megaphoneOutline, notificationsOutline, peopleOutline, personCircleOutline, personOutline, playCircleOutline, qrCodeOutline, refreshOutline, searchOutline, shieldCheckmarkOutline, ticketOutline, timeOutline, volumeHighOutline, volumeMuteOutline } from 'ionicons/icons'
 import { api } from './services/api'
+import Reports from './Reports'
 
 const TYPES = { SP: { label: 'Prioritária', note: 'Atendimento preferencial · Lei 10.048', color: 'tertiary' }, SE: { label: 'Retirada de Laudos', note: 'Entrega de resultados físicos e impressão de vias', color: 'primary' }, SG: { label: 'Geral', note: 'Consultas eletivas, triagens de rotina e cadastro', color: 'success' } }
 const KIOSK_SERVICES = [
@@ -26,6 +27,7 @@ export default function App() {
   const start = () => current && run(() => api.startAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} iniciado.`)
   const recall = () => current && run(() => api.recallTicket(current.databaseId), (ticket) => `Última chamada: ${ticket.id}.`)
   const finish = () => current && run(() => api.finishAttendance(current.databaseId), (ticket) => `Atendimento da senha ${ticket.id} finalizado.`)
+  const absent = () => current && run(() => api.markAbsent(current.databaseId), (ticket) => `Senha ${ticket.id} marcada como não compareceu.`)
   const authenticated = (user) => { setPatient(user); localStorage.setItem('nassau-patient', JSON.stringify(user)); setNotice(`Olá, ${user.full_name}. Seu perfil está conectado.`); setTab('totem') }
   if (tab === 'login') return <IonApp><LoginScreen onStaffAccess={() => setTab('totem')} onAuthenticated={authenticated} patient={patient} /></IonApp>
   if (tab === 'painel') return <IonApp>
@@ -38,7 +40,21 @@ export default function App() {
     <IonContent className="kiosk-content"><Totem issue={issue} queues={queues} notice={notice} disabled={busy || !apiOnline} /></IonContent>
     <IonFooter className="kiosk-footer"><KioskNavigation tab={tab} onSelect={setTab} /></IonFooter>
   </IonApp>
-  return <IonApp><IonHeader><IonToolbar color="light"><IonTitle><b>Nassau</b> Tickets <IonNote color={apiOnline ? 'success' : 'danger'}>● {apiOnline ? 'API conectada' : 'API indisponível'}</IonNote></IonTitle></IonToolbar><IonToolbar color="light"><IonSegment value={tab} onIonChange={(e) => setTab(e.detail.value)} scrollable><Segment value="login" icon={personOutline} label="Paciente"/><Segment value="totem" icon={ticketOutline} label="Totem"/><Segment value="painel" icon={peopleOutline} label="Painel"/><Segment value="atender" icon={personOutline} label="Atender"/><Segment value="relatorios" icon={documentTextOutline} label="Relatórios"/></IonSegment></IonToolbar></IonHeader><IonContent className="ion-padding">{tab === 'atender' && <Attendance queues={queues} current={current} call={call} start={start} recall={recall} finish={finish} notice={notice} disabled={busy || !apiOnline}/>} {tab === 'relatorios' && <Reports tickets={tickets}/>}</IonContent></IonApp>
+  if (tab === 'relatorios') return <IonApp>
+    <KioskHeader onProfile={() => setTab('login')} apiOnline={apiOnline} />
+    <IonContent className="reports-content">
+      <Reports tickets={tickets} refresh={refresh} />
+    </IonContent>
+    <IonFooter className="kiosk-footer"><KioskNavigation tab={tab} onSelect={setTab} /></IonFooter>
+  </IonApp>
+  if (tab === 'atender') return <IonApp>
+    <KioskHeader onProfile={() => setTab('login')} apiOnline={apiOnline} />
+    <IonContent className="attendance-content">
+      <Attendance queues={queues} tickets={tickets} current={current} call={call} start={start} recall={recall} finish={finish} absent={absent} notice={notice} disabled={busy || !apiOnline} apiOnline={apiOnline} />
+    </IonContent>
+    <IonFooter className="kiosk-footer"><KioskNavigation tab={tab} onSelect={setTab} /></IonFooter>
+  </IonApp>
+  return <IonApp><IonHeader><IonToolbar color="light"><IonTitle><b>Nassau</b> Tickets <IonNote color={apiOnline ? 'success' : 'danger'}>● {apiOnline ? 'API conectada' : 'API indisponível'}</IonNote></IonTitle></IonToolbar><IonToolbar color="light"><IonSegment value={tab} onIonChange={(e) => setTab(e.detail.value)} scrollable><Segment value="login" icon={personOutline} label="Paciente"/><Segment value="totem" icon={ticketOutline} label="Totem"/><Segment value="painel" icon={peopleOutline} label="Painel"/><Segment value="atender" icon={personOutline} label="Atender"/><Segment value="relatorios" icon={documentTextOutline} label="Relatórios"/></IonSegment></IonToolbar></IonHeader><IonContent className="ion-padding">{tab === 'relatorios' && <Reports tickets={tickets}/>}</IonContent></IonApp>
 }
 function Segment({ value, icon, label }) { return <IonSegmentButton value={value}><IonIcon icon={icon}/><IonLabel>{label}</IonLabel></IonSegmentButton> }
 function KioskNavigation({ tab, onSelect }) {
@@ -206,9 +222,104 @@ function Panel({ calls, current }) {
     <IonAlert isOpen={!!alert} message={alert} buttons={['OK']} onDidDismiss={() => setAlert('')} />
   </main>
 }
-function Attendance({ queues, current, call, start, recall, finish, notice, disabled }) { return <section className="screen"><small className="eyebrow">ÁREA DO ATENDENTE</small><h1>{current?.desk || 'Guichê 02'}</h1><p>Prioridade: SP → SE → SG</p><div className="queue-grid">{Object.entries(TYPES).map(([type, info]) => <IonCard key={type}><IonCardContent><IonBadge color={info.color}>{type}</IonBadge><strong>{queues[type].length}</strong><small>na fila</small></IonCardContent></IonCard>)}</div><IonCard><IonCardContent><small className="eyebrow">{current ? 'SENHA EM OPERAÇÃO' : 'PRÓXIMO ATENDIMENTO'}</small><h2>{current?.id || 'Pronto para chamar'}</h2><IonNote>{current?.status.replaceAll('_',' ') || 'A senha só é exibida após a chamada.'}</IonNote></IonCardContent></IonCard><IonButton expand="block" onClick={call} disabled={disabled || !!current}>Chamar próxima</IonButton><IonButton expand="block" fill="outline" onClick={start} disabled={disabled || !current || current.status === 'EM_ATENDIMENTO'}>Iniciar atendimento</IonButton><IonButton expand="block" fill="outline" onClick={recall} disabled={disabled || !current}>Chamar novamente</IonButton><IonButton expand="block" fill="outline" color="danger" onClick={finish} disabled={disabled || !current || current.status !== 'EM_ATENDIMENTO'}>Finalizar atendimento</IonButton><p className="notice">{notice}</p></section> }
-function Reports({ tickets }) { const done = tickets.filter((t) => t.status === 'ATENDIDA').length; return <section className="screen"><small className="eyebrow">RELATÓRIO DIÁRIO</small><h1>Visão geral</h1><div className="metrics"><Metric label="Emitidas" value={tickets.length}/><Metric label="Atendidas" value={done}/><Metric label="Aguardando" value={tickets.filter((t) => t.status === 'AGUARDANDO').length}/><Metric label="Atendimento" value={`${tickets.length ? Math.round(done/tickets.length*100) : 0}%`}/></div><h2>Emissões por prioridade</h2><IonList inset>{Object.entries(TYPES).map(([type, info]) => <IonItem key={type}><IonBadge color={info.color}>{type}</IonBadge><IonLabel>{info.label}</IonLabel><b>{tickets.filter((t) => t.type === type).length}</b></IonItem>)}</IonList><h2>Auditoria recente</h2><IonList inset>{tickets.slice().reverse().map((ticket) => <IonItem key={ticket.id}><IonLabel><b>{ticket.id}</b><small>{ticket.status.replaceAll('_',' ')}</small></IonLabel><IonNote slot="end">{ticket.finishedAt || ticket.startedAt || ticket.issuedAt}</IonNote></IonItem>)}</IonList></section> }
-function Metric({ label, value }) { return <IonCard><IonCardContent><strong>{value}</strong><small>{label}</small></IonCardContent></IonCard> }
+function Attendance({ queues, tickets, current, call, start, recall, finish, absent, notice, disabled, apiOnline }) {
+  const [elapsed, setElapsed] = useState(0)
+  const [confirmAbsent, setConfirmAbsent] = useState(false)
+  const [confirmFinish, setConfirmFinish] = useState(false)
+  const startedAt = current?.started_at || current?.first_called_at || current?.issued_at
+  const canStart = current && ['CHAMADA', 'CHAMADA_NOVAMENTE'].includes(current.status)
+  const canRecall = current?.status === 'CHAMADA'
+  const canMarkAbsent = current && ['CHAMADA', 'CHAMADA_NOVAMENTE'].includes(current.status)
+  const waiting = Object.values(queues).flat()
+  const today = new Date().toDateString()
+  const attendedToday = tickets.filter((ticket) => ticket.status === 'ATENDIDA' && ticket.finished_at && new Date(ticket.finished_at).toDateString() === today)
+  const durations = attendedToday
+    .filter((ticket) => ticket.started_at)
+    .map((ticket) => new Date(ticket.finished_at) - new Date(ticket.started_at))
+    .filter((duration) => Number.isFinite(duration) && duration >= 0)
+  const waitDurations = waiting
+    .map((ticket) => Date.now() - new Date(ticket.issued_at).getTime())
+    .filter((duration) => Number.isFinite(duration) && duration >= 0)
+  const averageMinutes = durations.length ? Math.round(durations.reduce((sum, duration) => sum + duration, 0) / durations.length / 60000) : null
+  const averageWait = waitDurations.length ? Math.round(waitDurations.reduce((sum, duration) => sum + duration, 0) / waitDurations.length / 60000) : 0
+  const displayTime = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
+  const statusLabel = current?.status === 'EM_ATENDIMENTO' ? 'Em Atendimento' : current ? 'Aguardando paciente' : 'Disponível'
+  const statusTone = current?.status === 'EM_ATENDIMENTO' ? 'in-service' : current ? 'called' : 'ready'
+  const ticketNumber = current?.id ? `${current.type}–${current.id.slice(-3)}` : '—'
+  const patientStatus = current ? current.status.replaceAll('_', ' ') : 'Aguardando próxima chamada'
+
+  useEffect(() => {
+    if (!startedAt) {
+      setElapsed(0)
+      return undefined
+    }
+    const updateElapsed = () => setElapsed(Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000)))
+    updateElapsed()
+    const timer = setInterval(updateElapsed, 1000)
+    return () => clearInterval(timer)
+  }, [startedAt])
+
+  return <main className="attendance-screen">
+    <section className="attendant-card">
+      <div className="attendant-avatar"><IonIcon icon={medicalOutline} /></div>
+      <div className="attendant-info"><strong>{current?.desk || 'Guichê 02'}</strong><span><IonIcon icon={businessOutline} /> Triagem Geral</span></div>
+      <span className={`attendance-status ${statusTone}`}><i />{statusLabel}</span>
+    </section>
+
+    <button className="call-next-button" type="button" onClick={call} disabled={disabled || !!current || waiting.length === 0}>
+      <span className="call-next-icon"><IonIcon icon={megaphoneOutline} /></span>
+      <span>Chamar Próxima Senha</span>
+      <span className="call-next-types">SP / SG</span>
+    </button>
+
+    <section className="attendance-actions" aria-label="Ações do atendimento">
+      <button type="button" onClick={recall} disabled={disabled || !canRecall}><IonIcon icon={refreshOutline} /><span>Rechamar</span></button>
+      <button type="button" className="start-action" onClick={start} disabled={disabled || !canStart}><IonIcon icon={playCircleOutline} /><span>Iniciar</span></button>
+      <button type="button" className="finish-action" onClick={() => setConfirmFinish(true)} disabled={disabled || current?.status !== 'EM_ATENDIMENTO'}><IonIcon icon={checkmarkCircleOutline} /><span>Concluir</span></button>
+      <button type="button" className="absent-action" onClick={() => setConfirmAbsent(true)} disabled={disabled || !canMarkAbsent}><IonIcon icon={closeCircleOutline} /><span>Ausente</span></button>
+    </section>
+
+    <section className="active-ticket-card">
+      <div className="active-ticket-summary">
+        <div className={`active-ticket-number ${current?.type || 'empty'}`}>{ticketNumber}</div>
+        <div className="ticket-category"><span>Categoria</span><strong>{current ? TYPES[current.type]?.label : 'Nenhuma senha chamada'}</strong><small>{current ? `Emitida às ${time(current.issued_at)}` : 'Chame a próxima pessoa da fila'}</small></div>
+        <div className="ticket-timer"><IonIcon icon={timeOutline} /><strong>{current ? displayTime : '—'}</strong></div>
+      </div>
+      <div className="ticket-patient">
+        <div className="ticket-patient-heading">
+          <strong>{current ? 'Dados do atendimento' : 'Atendimento atual'}</strong>
+          {current && <span>{current.id}</span>}
+        </div>
+        <p>{current ? `${TYPES[current.type]?.label || 'Atendimento'} · ${patientStatus}` : 'Os dados da senha serão exibidos após a chamada.'}</p>
+        <div className="ticket-meta"><span><IonIcon icon={shieldCheckmarkOutline} /> {current?.desk || 'Guichê 02'}</span><span>{current?.started_at ? `Iniciado às ${time(current.started_at)}` : current?.first_called_at ? `Chamado às ${time(current.first_called_at)}` : 'Pronto para atender'}</span></div>
+      </div>
+      <div className="triage-heading"><strong>FLUXO DE ATENDIMENTO</strong><span>{current ? (current.status === 'EM_ATENDIMENTO' ? 'Em andamento' : 'Aguardando início') : 'Pronto'}</span></div>
+      <div className="triage-row"><IonIcon icon={checkmarkCircleOutline} /><div><strong>Prioridade da fila</strong><span>SP → SE → SG</span></div></div>
+      <div className="triage-row"><IonIcon icon={checkmarkCircleOutline} /><div><strong>Unidade e guichê</strong><span>{current?.desk || 'Guichê 02'} · Triagem Geral</span></div></div>
+      <div className="triage-row"><IonIcon icon={current ? checkmarkCircleOutline : timeOutline} /><div><strong>Status da senha</strong><span>{patientStatus}</span></div></div>
+    </section>
+
+    <section className="unit-queue-card">
+      <div className="unit-queue-heading"><h2><IonIcon icon={peopleOutline} /> Fila da Unidade</h2><span>Tempo médio na fila: {averageWait} min</span></div>
+      <div className="unit-queue-stats">
+        <div><span>Todos</span><strong>{waiting.length}</strong></div>
+        <div className="priority"><span>SP (Pref.)</span><strong>{queues.SP.length}</strong></div>
+        <div><span>SG (Geral)</span><strong>{queues.SG.length}</strong></div>
+        <div><span>SE (Exames)</span><strong>{queues.SE.length}</strong></div>
+      </div>
+    </section>
+
+    <section className="attendant-metrics">
+      <div><span className="metric-icon"><IonIcon icon={handRightOutline} /></span><strong>{attendedToday.length}</strong><span>Atendidos hoje</span></div>
+      <i />
+      <div><span className="metric-icon timer"><IonIcon icon={timeOutline} /></span><strong>{averageMinutes === null ? '—' : `${String(Math.floor(averageMinutes / 60)).padStart(2, '0')}:${String(averageMinutes % 60).padStart(2, '0')}`}</strong><span>TMA Médio</span></div>
+    </section>
+    <p className="attendance-notice" role="status">{apiOnline ? notice : 'API indisponível. Reconecte para realizar ações de atendimento.'}</p>
+
+    <IonAlert isOpen={confirmAbsent} header="Marcar senha como ausente?" message={current ? `A senha ${current.id} será registrada como não compareceu.` : ''} buttons={[{ text: 'Cancelar', role: 'cancel' }, { text: 'Confirmar', handler: absent }]} onDidDismiss={() => setConfirmAbsent(false)} />
+    <IonAlert isOpen={confirmFinish} header="Concluir atendimento?" message={current ? `Finalizar o atendimento da senha ${current.id}?` : ''} buttons={[{ text: 'Cancelar', role: 'cancel' }, { text: 'Concluir', handler: finish }]} onDidDismiss={() => setConfirmFinish(false)} />
+  </main>
+}
 function LegacyLoginScreen({ onStaffAccess }) {
   const [method, setMethod] = useState('cpf')
   const [identifier, setIdentifier] = useState('')

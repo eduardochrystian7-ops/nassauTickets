@@ -71,6 +71,12 @@ export const api = {
     })
   },
 
+  markAbsent(ticketId) {
+    return request(`/tickets/${ticketId}/absent`, {
+      method: "PATCH",
+    })
+  },
+
   listRecentCalls() {
     return request("/calls?limit=5")
   },

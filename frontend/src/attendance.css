@@ -1,0 +1,633 @@
+.attendance-content {
+  --background: #f6f8fd;
+  --color: #172235;
+}
+
+.attendance-screen {
+  box-sizing: border-box;
+  width: min(100%, 640px);
+  margin: 0 auto;
+  padding: 12px 18px 22px;
+}
+
+.attendant-card,
+.active-ticket-card,
+.unit-queue-card,
+.attendant-metrics {
+  border: 1px solid #edf0f5;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 2px 5px #17223508;
+}
+
+.attendant-card {
+  display: flex;
+  min-height: 82px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.attendant-avatar {
+  display: flex;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e2f5ef;
+  color: #087c5a;
+  font-size: 30px;
+}
+
+.attendant-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.attendant-info strong {
+  overflow: hidden;
+  color: #172235;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attendant-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #34413f;
+  font-size: 14px;
+}
+
+.attendant-info ion-icon {
+  color: #087c5a;
+  font-size: 17px;
+}
+
+.attendance-status {
+  display: inline-flex;
+  min-height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  border-radius: 24px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.attendance-status > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.attendance-status.ready,
+.attendance-status.called {
+  background: #d3faed;
+  color: #087c5a;
+}
+
+.attendance-status.in-service {
+  background: #087c5a;
+  color: #fff;
+}
+
+.call-next-button {
+  display: flex;
+  width: 100%;
+  min-height: 84px;
+  align-items: center;
+  gap: 13px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 18px;
+  background: #087c5a;
+  box-shadow: 0 5px 12px #087c5a27;
+  color: #fff;
+  padding: 12px 18px;
+  font: inherit;
+  font-size: clamp(18px, 5vw, 23px);
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+
+.call-next-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.call-next-icon {
+  display: flex;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #ffffff25;
+  font-size: 27px;
+}
+
+.call-next-button > span:nth-child(2) {
+  flex: 1;
+}
+
+.call-next-types {
+  border-radius: 18px;
+  background: #ffffff30;
+  padding: 7px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.attendance-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.attendance-actions button {
+  display: flex;
+  min-width: 0;
+  min-height: 74px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid #edf0f5;
+  border-radius: 15px;
+  background: #fff;
+  color: #075d43;
+  padding: 8px 3px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.attendance-actions button ion-icon {
+  font-size: 24px;
+}
+
+.attendance-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.attendance-actions button.finish-action {
+  border-color: #5debbf;
+  background: #5debbf;
+  color: #075d43;
+}
+
+.attendance-actions button.absent-action {
+  color: #a52e32;
+}
+
+.active-ticket-card {
+  margin-top: 20px;
+  box-shadow: 0 5px 13px #17223512;
+  padding: 20px;
+}
+
+.active-ticket-summary {
+  display: grid;
+  grid-template-columns: minmax(125px, 0.95fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+}
+
+.active-ticket-number {
+  display: flex;
+  min-height: 128px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #087c5a;
+  color: #fff;
+  padding: 8px;
+  font-size: clamp(33px, 9vw, 48px);
+  font-weight: 750;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.active-ticket-number.empty {
+  background: #e8edf7;
+  color: #68756f;
+}
+
+.ticket-category {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  color: #25342f;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.ticket-category strong {
+  color: #075d43;
+}
+
+.ticket-category small {
+  color: #586760;
+  font-size: 12px;
+}
+
+.ticket-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 24px;
+  background: #5debbf;
+  color: #087c5a;
+  padding: 10px 12px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-timer ion-icon {
+  font-size: 20px;
+}
+
+.ticket-patient {
+  margin-top: 20px;
+  border-radius: 14px;
+  background: #eff3ff;
+  padding: 12px;
+}
+
+.ticket-patient-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ticket-patient-heading strong {
+  color: #172235;
+  font-size: 18px;
+}
+
+.ticket-patient-heading > span {
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: #dce8ff;
+  color: #34413f;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.ticket-patient p {
+  margin: 4px 0 10px;
+  color: #34413f;
+  font-size: 14px;
+  text-transform: capitalize;
+}
+
+.ticket-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #075d43;
+  font-size: 12px;
+}
+
+.ticket-meta > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ticket-meta ion-icon {
+  font-size: 17px;
+}
+
+.triage-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 20px 0 8px;
+  color: #34413f;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.35px;
+}
+
+.triage-heading > span {
+  color: #075d43;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-align: right;
+}
+
+.triage-row {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  border-radius: 13px;
+  background: #f6f8fd;
+  padding: 9px 11px;
+}
+
+.triage-row > ion-icon {
+  flex: 0 0 auto;
+  color: #087c5a;
+  font-size: 27px;
+}
+
+.triage-row > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.triage-row strong {
+  color: #172235;
+  font-size: 15px;
+}
+
+.triage-row span {
+  color: #4a5752;
+  font-size: 13px;
+}
+
+.unit-queue-card {
+  margin-top: 20px;
+  padding: 17px;
+}
+
+.unit-queue-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.unit-queue-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #172235;
+  font-size: 20px;
+}
+
+.unit-queue-heading h2 ion-icon {
+  color: #087c5a;
+}
+
+.unit-queue-heading > span {
+  color: #34413f;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.unit-queue-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.unit-queue-stats > div {
+  display: flex;
+  min-height: 90px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 13px;
+  background: #e6edfb;
+  color: #34413f;
+  text-align: center;
+}
+
+.unit-queue-stats > div.priority {
+  background: #a9f4d9;
+  color: #075d43;
+}
+
+.unit-queue-stats span {
+  font-size: 12px;
+}
+
+.unit-queue-stats strong {
+  color: #172235;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.unit-queue-stats .priority strong {
+  color: #075d43;
+}
+
+.attendant-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 16px;
+}
+
+.attendant-metrics > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 9px;
+}
+
+.attendant-metrics > div > strong,
+.attendant-metrics > div > span:last-child {
+  grid-column: 2;
+}
+
+.attendant-metrics > div > strong {
+  color: #172235;
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+
+.attendant-metrics > div > span:last-child {
+  color: #34413f;
+  font-size: 13px;
+}
+
+.metric-icon {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eff3ff;
+  color: #075d43;
+  font-size: 23px;
+}
+
+.metric-icon.timer {
+  background: #a9f4d9;
+}
+
+.attendant-metrics > i {
+  width: 1px;
+  height: 48px;
+  background: #d9e0ed;
+}
+
+.attendance-notice {
+  margin: 14px 2px 0;
+  color: #586760;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .attendance-screen {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .attendant-card {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .attendant-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 25px;
+  }
+
+  .attendant-info strong {
+    font-size: 15px;
+  }
+
+  .attendant-info span {
+    font-size: 12px;
+  }
+
+  .attendance-status {
+    min-height: 36px;
+    gap: 5px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .call-next-button {
+    min-height: 74px;
+    gap: 9px;
+    padding: 10px;
+    font-size: 17px;
+  }
+
+  .call-next-icon {
+    width: 45px;
+    height: 45px;
+    font-size: 24px;
+  }
+
+  .call-next-types {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .attendance-actions button {
+    min-height: 68px;
+    font-size: 12px;
+  }
+
+  .active-ticket-card {
+    padding: 14px;
+  }
+
+  .active-ticket-summary {
+    grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .active-ticket-number {
+    min-height: 106px;
+    font-size: 36px;
+  }
+
+  .ticket-timer {
+    grid-column: 2;
+    justify-self: start;
+    padding: 7px 10px;
+    font-size: 16px;
+  }
+
+  .ticket-category {
+    font-size: 14px;
+  }
+
+  .unit-queue-card {
+    padding: 14px 11px;
+  }
+
+  .unit-queue-heading h2 {
+    font-size: 17px;
+  }
+
+  .unit-queue-heading > span {
+    font-size: 11px;
+  }
+
+  .unit-queue-stats {
+    gap: 6px;
+  }
+
+  .unit-queue-stats > div {
+    min-height: 78px;
+  }
+
+  .unit-queue-stats span {
+    font-size: 10px;
+  }
+
+  .unit-queue-stats strong {
+    font-size: 24px;
+  }
+
+  .attendant-metrics {
+    gap: 7px;
+    padding: 12px 9px;
+  }
+
+  .attendant-metrics > div {
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 6px;
+  }
+
+  .metric-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+  }
+
+  .attendant-metrics > div > strong {
+    font-size: 21px;
+  }
+}

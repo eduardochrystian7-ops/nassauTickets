@@ -10,6 +10,8 @@ import './theme.css'
 import './login.css'
 import './kiosk.css'
 import './panel.css'
+import './attendance.css'
+import './reports.css'
 import App from './App'
 
 setupIonicReact()

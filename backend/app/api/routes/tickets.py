@@ -137,6 +137,41 @@ def recall_ticket(
 
 
 @router.patch(
+    "/{ticket_id}/absent",
+    response_model=TicketResponse,
+)
+def mark_ticket_absent(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+):
+    ticket = get_ticket_or_404(ticket_id, db)
+
+    if ticket.status not in [
+        TicketStatus.CHAMADA,
+        TicketStatus.CHAMADA_NOVAMENTE,
+    ]:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Somente uma senha chamada pode ser marcada como ausente.",
+        )
+
+    previous_status = ticket.status
+    ticket.status = TicketStatus.NAO_COMPARECEU
+
+    register_audit(
+        ticket=ticket,
+        event_type="NAO_COMPARECEU",
+        previous_status=previous_status,
+        db=db,
+    )
+
+    db.commit()
+    db.refresh(ticket)
+
+    return ticket
+
+
+@router.patch(
     "/{ticket_id}/start",
     response_model=TicketResponse,
 )
