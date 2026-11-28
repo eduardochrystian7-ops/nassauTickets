@@ -7,6 +7,11 @@ import '@ionic/react/css/structure.css'
 import '@ionic/react/css/typography.css'
 import '@ionic/react/css/padding.css'
 import './theme.css'
+import './login.css'
+import './kiosk.css'
+import './panel.css'
+import './attendance.css'
+import './reports.css'
 import App from './App'
 
 setupIonicReact()

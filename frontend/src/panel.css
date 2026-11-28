@@ -1,0 +1,572 @@
+.panel-content {
+  --background: #f6f8fd;
+  --color: #172235;
+}
+
+.panel-screen {
+  box-sizing: border-box;
+  width: min(100%, 640px);
+  margin: 0 auto;
+  padding: 12px 18px 22px;
+}
+
+.panel-unit-status {
+  display: flex;
+  min-height: 67px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #edf0f5;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 2px 4px #17223508;
+  padding: 10px 12px;
+}
+
+.panel-unit-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-unit-copy > i {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #10b889;
+}
+
+.panel-unit-copy > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panel-unit-copy strong {
+  color: #172235;
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.panel-unit-copy span {
+  color: #34413f;
+  font-size: 13px;
+}
+
+.panel-unit-status time {
+  border-radius: 15px;
+  background: #eff3ff;
+  color: #075d43;
+  padding: 5px 9px;
+  font-size: 16px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-unit-status > button {
+  display: flex;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: #5debbf;
+  color: #075d43;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.current-call-card {
+  margin-top: 20px;
+  border: 1px solid #edf0f5;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 7px 20px #10b88912;
+  padding: 20px;
+}
+
+.call-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+
+.current-call-label,
+.call-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.current-call-label {
+  border-radius: 15px;
+  background: #c6f7e6;
+  color: #075d43;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.3px;
+}
+
+.current-call-label ion-icon,
+.call-time ion-icon {
+  font-size: 17px;
+}
+
+.call-time {
+  color: #36433f;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.called-ticket {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  border-radius: 15px;
+  background: #f5f8ff;
+  padding: 10px;
+  text-align: center;
+}
+
+.called-ticket > span:first-child {
+  color: #283a34;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 1px;
+}
+
+.called-ticket > strong {
+  color: #087c5a;
+  font-size: clamp(42px, 12vw, 67px);
+  font-weight: 750;
+  letter-spacing: -1.5px;
+  line-height: 1.15;
+}
+
+.category-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 15px;
+  background: #e5eeff;
+  color: #34413f;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.category-tag ion-icon {
+  color: #087c5a;
+  font-size: 16px;
+}
+
+.direction-card {
+  display: flex;
+  min-height: 120px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  border-radius: 17px;
+  background: #087c5a;
+  box-shadow: 0 5px 12px #087c5a27;
+  color: #fff;
+  padding: 12px;
+}
+
+.direction-icon {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: #ffffff24;
+  font-size: 25px;
+}
+
+.direction-card > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.direction-card small {
+  color: #d6f6eb;
+  font-size: 12px;
+}
+
+.direction-card strong {
+  font-size: clamp(15px, 4vw, 19px);
+  line-height: 1.2;
+}
+
+.direction-arrow {
+  display: flex;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #ffffff30;
+  padding: 8px;
+  font-size: 22px;
+}
+
+.called-patient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  color: #26352f;
+  font-size: 13px;
+}
+
+.called-patient > span,
+.called-patient > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.called-patient > span ion-icon {
+  font-size: 17px;
+}
+
+.called-patient > strong {
+  color: #075d43;
+  white-space: nowrap;
+}
+
+.called-patient > strong i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #087c5a;
+}
+
+.panel-empty {
+  margin: 14px 0 4px;
+  color: #53625c;
+  text-align: center;
+}
+
+.recent-calls {
+  margin-top: 20px;
+}
+
+.panel-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 3px 9px;
+}
+
+.panel-section-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #172235;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.panel-section-heading h2 ion-icon {
+  color: #087c5a;
+  font-size: 22px;
+}
+
+.panel-section-heading > span {
+  color: #35443e;
+  font-size: 13px;
+}
+
+.recent-call-card {
+  display: flex;
+  min-height: 104px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  border: 1px solid #edf0f5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 4px #17223508;
+  padding: 10px 12px;
+}
+
+.recent-ticket {
+  display: flex;
+  width: 62px;
+  min-height: 58px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #e5eeff;
+  color: #172235;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.recent-ticket.CO {
+  background: #cbfae9;
+  color: #075d43;
+}
+
+.recent-call-info,
+.recent-call-meta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recent-call-info {
+  flex: 1;
+}
+
+.recent-call-info strong {
+  color: #172235;
+  font-size: 15px;
+}
+
+.recent-call-info > span {
+  color: #4a5752;
+  font-size: 13px;
+}
+
+.recent-call-meta {
+  align-items: flex-end;
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.recent-call-meta time {
+  color: #172235;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recent-call-meta > span {
+  color: #075d43;
+  font-size: 13px;
+}
+
+.recent-call-meta > span.finished {
+  color: #68756f;
+}
+
+.empty-recent {
+  color: #68756f;
+  font-size: 14px;
+}
+
+.mobile-results-card {
+  margin-top: 20px;
+  border: 1px solid #edf0f5;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 2px 5px #17223508;
+  padding: 22px;
+}
+
+.results-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.results-icon {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #5debbf;
+  color: #075d43;
+  font-size: 25px;
+}
+
+.results-heading > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.results-heading > div > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.results-heading h2 {
+  margin: 0;
+  color: #172235;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.active-tag {
+  border-radius: 13px;
+  background: #baf7e2;
+  color: #075d43;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.results-heading p {
+  margin: 4px 0 0;
+  max-width: 410px;
+  color: #34413f;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.fasting-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  border-radius: 12px;
+  background: #eff3ff;
+  color: #34413f;
+  padding: 12px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.fasting-tip ion-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #087c5a;
+  font-size: 20px;
+}
+
+.results-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.results-actions button {
+  display: flex;
+  min-height: 80px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: #087c5a;
+  box-shadow: 0 4px 9px #087c5a26;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.results-actions button ion-icon {
+  font-size: 22px;
+}
+
+.results-actions button.qr-button {
+  background: #e5eeff;
+  box-shadow: none;
+  color: #172235;
+  font-size: 25px;
+}
+
+.panel-footer-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 19px 3px 5px;
+  color: #5d6a64;
+  font-size: 13px;
+}
+
+.panel-footer-note span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #34413f;
+}
+
+.panel-footer-note ion-icon {
+  color: #087c5a;
+  font-size: 18px;
+}
+
+@media (max-width: 390px) {
+  .panel-screen {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .panel-unit-copy strong {
+    font-size: 13px;
+  }
+
+  .panel-unit-copy span,
+  .call-time {
+    font-size: 11px;
+  }
+
+  .panel-unit-status time {
+    font-size: 14px;
+  }
+
+  .current-call-card {
+    padding: 14px;
+  }
+
+  .called-patient {
+    flex-wrap: wrap;
+  }
+
+  .recent-call-card {
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .recent-ticket {
+    width: 56px;
+    font-size: 17px;
+  }
+
+  .recent-call-info strong {
+    font-size: 13px;
+  }
+
+  .recent-call-info > span,
+  .recent-call-meta > span {
+    font-size: 11px;
+  }
+
+  .results-heading h2 {
+    font-size: 17px;
+  }
+
+  .results-actions button {
+    font-size: 13px;
+  }
+}
